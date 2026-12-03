@@ -1,0 +1,11 @@
+{
+  "headings": {
+    "d67b05c3-a5ad-4907-b0af-756e8391b9cc": "syntax-highlighting",
+    "f946839f-6db1-4c1e-872f-dfb7215d6474": "language-overrides",
+    "60be79c5-9fd3-4cda-afd7-8992161357d0": "component-overrides"
+  },
+  "targets": [
+    "644dcbce-ac94-497b-92f5-c6da386152f9",
+    "75c23e5d-03b4-4bea-8fb4-8acb432df1bb"
+  ]
+}

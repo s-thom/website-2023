@@ -1,0 +1,11 @@
+{
+  "headings": {
+    "20bcbae9-6d73-805d-8c1f-cd81f83f2b59": "upgrading-minor-releases",
+    "20bcbae9-6d73-80f4-8436-c949bb2d4ef0": "upgrading-major-releases",
+    "20bcbae9-6d73-80a2-b4a6-c7ace92bcaff": "creating-the-new-database-app",
+    "20bcbae9-6d73-8014-9fd1-c01f406c9a40": "importing-the-old-database-content",
+    "20bcbae9-6d73-80f5-826c-eaa8d03bb449": "connecting-your-apps-to-the-new-database",
+    "20bcbae9-6d73-8002-bd6d-e743c705f41f": "cleaning-up"
+  },
+  "targets": []
+}

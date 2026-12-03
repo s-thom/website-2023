@@ -1,0 +1,10 @@
+{
+  "cover": {
+    "key": "https://prod-files-secure.s3.us-west-2.amazonaws.com/e0a1d437-085c-4280-8d31-2918df11590b/7dfce805-fdce-4fee-8108-9e9bded7f199/spritesheet-header.png",
+    "file": "cover.png"
+  },
+  "e6725ea8-79d2-4a82-8302-9fbe4a786779": {
+    "key": "https://prod-files-secure.s3.us-west-2.amazonaws.com/e0a1d437-085c-4280-8d31-2918df11590b/33a11c82-960d-43a9-a482-ff602fbe4416/bgmbui.jpg",
+    "file": "e6725ea8-79d2-4a82-8302-9fbe4a786779.jpg"
+  }
+}

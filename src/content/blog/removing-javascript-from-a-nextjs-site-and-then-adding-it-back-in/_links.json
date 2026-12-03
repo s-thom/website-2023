@@ -1,0 +1,10 @@
+{
+  "headings": {
+    "af0b4ca8-fbe7-456a-87bb-e644611320b1": "disabling-the-nextjs-runtime",
+    "d0521708-83ce-4667-accd-4b9605cf9b4b": "the-effects-of-removing-the-runtime",
+    "2955bc11-a898-4302-aa0a-0189cd0c34c5": "adding-scripts-back-in-with-web-components",
+    "fc17b158-eeb3-4416-85da-70f706505de7": "using-web-components-in-typescript",
+    "d12c79ec-6f6b-4cb7-82df-ed7a73ef0772": "downsides-to-this-approach"
+  },
+  "targets": []
+}

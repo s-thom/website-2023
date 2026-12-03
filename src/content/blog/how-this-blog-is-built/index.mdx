@@ -1,0 +1,158 @@
+---
+title: "How this blog is built"
+slug: "how-this-blog-is-built"
+status: "listed"
+published: "2022-02-13"
+edited: "2024-09-22"
+created: "2024-09-13T08:13:00.000Z"
+tags: ["astro","cloudflare","javascript","notion","this-website"]
+theme: null
+themeColor: "#6415a9"
+coverSource: null
+stickers: null
+notionId: "fc19b730-4d51-456c-b5c7-8b2f9adc530d"
+notionLastEdited: "2026-12-03T05:57:00.000Z"
+cover: "./cover.png"
+---
+
+<Callout icon="🍦" color="gray_background">
+  As is tradition, the first post on this blog is a meta post about how I built it. This post is aimed at fellow programmers who may be interested in this type of thing.
+
+  This post has ben updated for the version of this site that went live around the start of 2024. If you’re looking for the earlier version, [I’ve kept that around too](/blog/how-this-blog-is-built-2022).
+</Callout>
+
+## General information
+
+- Framework: [Astro](https://astro.build/)
+- Deployed to: [Cloudflare Pages](https://pages.cloudflare.com/)
+- Content: [Notion](https://www.notion.so/)
+- Typefaces:
+  - [Parclo Serif](https://lettermatic.com/fonts/parclo-serif)
+  - [Source Code Pro](https://fonts.adobe.com/fonts/source-code-pro)
+
+But there’s a lot more nuance than that.
+
+### The stack
+
+This website uses [Astro](https://astro.build/), a Javascript-based static site generator. I went with Astro for this iteration of my site because I wanted something that had a strong focus on generating static HTML, while still having a component model I was more familiar with.
+
+Any changes pushed to the main branch in GitHub are picked up by [Cloudflare Pages](https://pages.cloudflare.com/), which then triggers a rebuild. It’s pretty convenient to use Cloudflare Pages, but I can move it anywhere since it’s just building static files.
+
+### Works without Javascript…
+
+Since Astro puts such a large focus on plain HTML, I’ve been able to go right to basics. Since most of the site is text, making the site work without Javascript is really easy. For all of the other features, I’ve put a lot more care into the structure of the HTML.
+
+The previous version of the site also worked without Javascript, but I had two problems with it.
+
+1. I made it difficult to add features back in.
+2. I used a library to render the content of the site.
+
+   This gave me much less control over what the HTML actually looked like.
+
+So when it came to this version where I had a clean slate, I built up the HTML from the ground-up. It’s had a couple of iterations with minor variations over the time, but is feeling good at the moment.
+
+#### … but still has Javascript
+
+This is one of the major differences with the previous version. The last version of the site use Next.js, a React-based framework that mainly focuses on dynamic pages built on the server on every request. It does have static page generation, which is what I used. Then to completely remove Javascript, [I turned it off for every page on the site](/blog/removing-javascript-from-a-nextjs-site-and-then-adding-it-back-in). That left me with the problem that I couldn’t use React at all on the client side, so I turned to [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_components).
+
+Web components… have a tough time competing with pretty much everything they come up against. Especially on a site that’s designed to work without any Javascript. This site just isn’t a good use-case for them, and that’s sad.
+
+Switching to Astro allowed me to easily add little bits of interactivity. In most cases, I don’t even need to use a framework like React and can just write some normal Javascript (well, Typescript, but you get the idea). Astro has made it much easier to enhance parts of this website. The effect for the header at the top of the page, the goose at the bottom, and many other small things. Building these systems was so much easier, and I’m not sure I would have done them otherwise.
+
+## Notion
+
+All of the content on the pages is written in [Notion](https://www.notion.so/). There are block types for pretty much everything I need (most of the site is just text), and I have some custom hacks to add in my own special types of content.
+
+I chose to write everything in Notion for a few reasons:
+
+1. I don’t like sharing unfinished work, so committing half-written Markdown files to GitHub is a big no-no.
+2. Its editing experience is good enough. I can write pretty freely without worrying about distractions.
+3. It has an API.
+
+### Loader
+
+Loading content from Notion conflicts with the default way of using Astro. There’s a clear path forward for working with Markdown files, to the point where you can have strongly typed frontmatter attributes on every page. Most popular content management systems (CMS) have [integrations which handle the data loading](https://docs.astro.build/en/guides/cms/) for you, but nothing like that exists for Notion. So, I had to write my own data loading.
+
+My initial version took advantage of the fact that Astro renders components asynchronously, which means you can do things like API calls during the render. It will block rendering, but that’s fine given that this is a static site and build times are less important. I also implemented a caching layer that gets used during development to API call results get cached for the lifetime of the dev server.
+
+Astro 4.14 added an experimental system (stable in 5.0) for loading content from remote sources, so as soon as that landed I switched over to that. Since there (again) was no loader for Notion I had to write my own.
+
+That’s not entirely true. Someone else has written [a loader for Notion](https://www.npmjs.com/package/notion-astro-loader) too but I needed extra features, especially around image loading since this site is built statically and Notion using AWS S3’s signed URLs would mean image links would break after the first use. So while another integration existed, I didn’t want to use it.
+
+This rewrite of data loading involved changing the model to do all of the loading up-front, which got tricky when it came to images (I’ll have to spend an entire section on how images are handled on this site). The advantage of this was that I could finally take advantage of more of Astro’s cache (rather than my own) and integrate closer to the framework.
+
+It would be possible to split this new loader out from my site, but there’s still a few parts that are tightly coupled to this website in particular that would make it difficult (images in particular). If I think there’s a demand for it, then I’ll consider it.
+
+## Customisations
+
+I’ve been writing my own website for a while and while I’ve rewritten it a few times, some pieces seem to have trailed along.
+
+### Code block overrides
+
+While Notion has all of the basic block types, there are extra things I’ve wanted to build for which Notion doesn’t have a block for (and nor should they). This meant I need to do a little hacking around to get what I needed.
+
+The short version is that I can add a special comment to the top of a code block to turn it into something else. The long version is [something I’ve already written about](/blog/interactive-blocks).
+
+### Images
+
+Notion’s APIs return pre-signed URLs pointing to a S3 bucket, which means they’re time limited and can only be used once. This is really bad for a static website, since I can’t just embed those URLs in the HTML, otherwise only the first user within a short timeframe will be able to view images and everyone else gets a broken page. This meant that during the build process I’d need to download the image and store it somewhere, and storing data means I run into one of the [two hard problems](https://martinfowler.com/bliki/TwoHardThings.html) in computer science.
+
+Then it’s just a matter of using [Astro’s image optimisation](https://docs.astro.build/en/guides/images/), right?
+
+For several reasons, I ended up not being satisfied with Astro’s image optimisation. In part this was because it would continually compress flatter images into lossy formats, which _increased_ the sizes of images while _also_ visually degrading them. There is a `quality` property that you can set, but `100` still compresses using WebP lossy. This led me down a giant rabbit hole in which I wrote an entire system for converting images to multiple formats at multiple resolutions based on the source image type. I did end up borrowing the idea of the `densities` property from Astro’s image component to make it easier to generate different sizes.
+
+### Syntax highlighting
+
+I use Astro’s built-in Code component, which itself is based on [Shiki](https://shiki.style/). I’ve added a few extra transformers in there to add more features, but this is actually all pretty standard. I’ve decided against adding [Twoslash](https://twoslash.netlify.app/) in (a module that adds VS Code-like hovers for Typescript code blocks), since it massively bloats the DOM and caused some styling issues. I also found that Twoslash adds a lot of noise; it’s great in some scenarios, but for most of the time it’s unnecessary.
+
+### Themes
+
+I used to have a theme system, but I have removed it for now. I actually found it stifling, as making any changes to the site would almost certainly breeak something. It’s much easier to make changes when you don’t have many different modes something could be in.
+
+<Toggle summary="Previous content">
+  I put way too much effort into the theme system for this site and not enough into the themes themselves. There are individual selectors for the overall colour theme, as well as font selection and motion preferences. The motion preference mostly affects the hero image shader.
+
+  #### Baldur’s Gate 3
+
+  The theme is mostly inspired by item tooltips. Since the themes are implemented in just CSS and don’t affect the DOM there are limits to what I can achieve with them, but I’m pretty happy overall.
+
+  The typeface used is Quadraat Offc Pro, which is the typeface used in-game. While I’ve been unable to find an original source for this particular variant (I’m assuming the “Offc” refers to Microsoft Office as it does for many other tweaked typefaces, but Microsoft doesn’t list it anywhere. The “Pro” just means it covers a wider range of codepoints), the original Quadraat is available for [purchase directly from the designer’s foundry](https://www.typeby.com/fonts/quadraat).
+
+  #### Minecraft
+
+  The Minecraft theme was a late addition, which I mostly added because I found some typefaces I wanted to use as a joke. I may come back and revisit the design later, but for now this is what we’ve got.
+
+  The typeface used for the body is [macsMinecraft](https://github.com/macimas-fonts/macsMinecraft), a pretty faithful fan re-creation of the style used in the game. In particular I’m using the tweaked variant as it cleans up a few characters. I don’t think those will ever appear on this website, but maybe it will help if people translate the page.
+
+  The typeface used for code is [Monocraft](https://github.com/IdreesInc/Monocraft). It’s pretty much the only reason this theme exists.
+</Toggle>
+
+### The emoji sticker system
+
+This was also removed. Something like it might come back later.
+
+<Toggle summary="Previous content">
+  This is new for this version of the site. I wrote more on the sticker book page, but I wanted to have something for readers to say the liked the page without it being a generic “+1” button. The idea took a while to form, but I’m happy with the result.
+
+  While you’re here, have a sticker reminiscent of the old “Under contsruction” signs that covered the early internet.
+
+  _Imagine there’s a box with a 🚧 sticker in it._
+
+  The system is built of a few components:
+
+  - A scroll listener that gives out stickers periodically.
+  - A store to keep the stickers up-to-date between different components.
+  - A system for loading and creating the DOM elements using [lottie-web](https://github.com/airbnb/lottie-web).
+  - The component that shows emoji on the page.
+  - The sticker panel from which you can drag the emoji you haven’t yet placed.
+
+  While the store itself it outside of React, there’s still a lot of React to make things easier.
+</Toggle>
+
+## The future
+
+I previously stated that actually writing words for this site was the hardest part. That’s still true.
+
+I ended up taking quite the hiatus from writing for a while, and that’s because I was trying to force myself into it. Not just here on this site, but at work too. I ended up dropping this site and focusing on my work writing more, but eventually found that I was writing because I told myself that what I wanted to do and not because I actually wanted to do it.
+
+When it comes to code, this site ends up being a bit of a comfort project. It’s something that I keep returning to and changing, as it’s a reflection of me (or a part of me that I want to project) and I keep changing too. As I write these words I am happy where this site is, but I know there’s more to work on. That’s the joy of it, really.

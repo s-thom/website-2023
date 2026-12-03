@@ -1,0 +1,203 @@
+---
+title: "What I'm doing about AI scrapers on my website"
+slug: "blocking-ai-bots"
+status: "listed"
+published: "2025-06-01"
+edited: null
+created: "2024-08-01T19:03:00.000Z"
+tags: []
+theme: null
+themeColor: "#e60000"
+coverSource: "Various AI slop providers"
+stickers: null
+notionId: "bee7e69f-4312-4888-924e-e10f22998a26"
+notionLastEdited: "2026-09-23T05:39:00.000Z"
+cover: "./cover.png"
+---
+
+Generative AI requires lots of training data, data that has been scraped under the guise of research and then traded for commercial purposes without concern for its origin. I don’t like that, and since I have the knowledge to do so I’ve decided to do something about it.
+
+What I’ve done here is specific to my needs/wants, and might not be directly translatable to your projects, but the ideas are all here.
+
+I decided to approach this problem from three angles:
+
+1. Instructing AI scrapers to not scrape this website.
+2. Trying to block scrapers that ignore my instructions.
+3. Providing bad results to AI scrapers that try to get around the barriers.
+
+## robots.txt
+
+The first step on this journey is to prevent well-behaved scrapers from reading my website.
+
+`robots.txt` is a standard for defining which areas of a website should be crawled. It’s a simple allow/deny list for both user agents (the way bots identify themselves) and URLs. For the most part, it’s good practice to put anything that ends up behind a login screen into the `robots.txt` so that bots don’t try to scrape them.
+
+Of course, `robots.txt` is not actually enforced. It’s a sign on your door saying “please don’t come in even though the windows are open”. Its effectiveness was reduced when Google decided to change how it interpreted the `robots.txt`, changing from “do not visit this site” to “visit, but do not index”, leading to every other major search engine crawler to do the same.
+
+There are also projects that explicitly state they will ignore `robots.txt` in its entirety, such as the Internet Archive. That’s one I’m actually happy to have ignore the rules, but I do not want the vast majority of crawlers coming anywhere near my site.
+
+### Dark Visitors
+
+<Callout icon="🗨️" color="gray_background">
+  Dark Visitors is now known as [Known Agents](https://knownagents.com/). The functionality remains the same.
+</Callout>
+
+[Dark Visitors](https://darkvisitors.com/) is a service that collects user agents that are being used for scraping (not just AI) and categorises them. Dark Visitors also have a service where you can forward all page views through to them, effectively acting as yet another data aggregation service on the internet. I’ve decided not to engage with this practice.
+
+I will, however, use their categories to help build my `robots.txt`. Luckily they have a [fairly straight-forward API](https://darkvisitors.com/docs/robots-txt) (click the API option in step 3) that will return a fully-formed `robots.txt` file for you.
+
+### Cloudflare’s bot categories
+
+Cloudflare maintains and publicly publishes [a list of verified bots](https://radar.cloudflare.com/traffic/verified-bots), grouped into categories. This is another good source of user agent names that can be used for creating a `robots.txt`.
+
+### Automation
+
+I decided to automate the creation of my robots.txt files by [creating a GitHub action](https://github.com/marketplace/actions/create-robots-txt). It queries both Cloudflare’s bot list and Dark Visitors, then writes a robots.txt file. Since it’s an action, it can easily be run with an [action to create a pull request](https://github.com/peter-evans/create-pull-request) on a regular schedule, ensuring it stays up-to-date as new user agents are discovered.
+
+```yaml
+- name: Create robots.txt
+  uses: s-thom/create-robots-txt-action@v1
+  with:
+    output-file: public/robots.txt
+    append-allow-rule: true
+    allowed-bot-names: |
+      Chrome-Lighthouse
+    cloudflare-api-token: ${{ secrets.CLOUDFLARE_RADAR_API_TOKEN }}
+    cloudflare-categories: |
+      AI Crawler
+      AI Search
+      AI Assistant
+    dark-visitors-api-token: ${{ secrets.DARK_VISITORS_API_TOKEN }}
+    dark-visitors-categories: |
+      AI Agent
+      AI Assistant
+      AI Data Scraper
+      AI Search Crawler
+```
+
+## Blocking bots that disobey
+
+As mentioned earlier, a good `robots.txt` does not prevent bots from accessing your site. I decided to take the next step and block any that ignore the instructions. This relies pretty heavily on Cloudflare’s rules engine, but equivalents should be able to be made for whatever stack you’re running.
+
+The idea is to create a new rule that matches all of the bots in our `robots.txt` and block them from accessing anything other than the `robots.txt` file. Being me, I automated the creation of this rule with GitHub Actions. I’ve also added a quick check to see if the length of the rule exceeds the limit in the API, which might happen if there are a lot of user agents. On a paid Cloudflare plan, the resulting string could be shortened by using a single regex check instead of multiple “contains” rules.
+
+```yaml
+- name: Generate CloudFlare rule content
+  run: |
+    awk '/User-agent:/ {if (ua) {print "(http.user_agent contains \"" ua "\") or"}; ua=$2} END {print "(http.user_agent contains \"" ua "\")"}' robots.txt | tr '\n' ' ' | sed 's/ or $//' > rule.txt
+    # Rules are limited to 4096 characters
+    if [ $(wc -c < rule.txt) -ge 4096 ]; then
+      echo "::error file=rule.txt,line=1,col=4096::Rule file is longer than 4096 characters"
+      exit 1
+    fi
+    if [ $(wc -c < rule.txt) -ge 4000 ]; then
+      echo "::warning file=rule.txt,line=1,col=4000::Rule file is longer than 4000 characters"
+      exit 0
+    fi
+```
+
+This file then gets read by my Terraform configuration.
+
+```hcl
+resource "cloudflare_ruleset" "waf_rules" {
+  // [...]
+
+  rules {
+    ref         = random_id.block_robots_rule_id.id
+    description = "No bots listed in robots.txt"
+    action      = "block"
+
+    expression = file("${path.module}/rule.txt")
+  }
+}
+```
+
+<Callout icon="⚠️" color="gray_background">
+  Since this rule blocks all paths, you’ll also need a separate rule to allow `robots.txt` for all user agents otherwise bots won’t be able to read your `robots.txt` and will try to crawl your website anyway. They’ll be blocked, of course, but it will still show up in the Cloudflare event logs. This new allow rule must be run first and skip all future rule processing.
+</Callout>
+
+## Messing with the worst offenders
+
+I’ve built another measure to mess with AI scrapers: special versions of all pages on this website that have words replaced so they’re nonsensical. This felt like a fun thing to try, so I set myself a goal to complete this part of the project in a day. The actual time spent ended up being a bit over that, but I’m not complaining.
+
+The basic idea is to produce secondary versions of all pages on this website that bots are technically able to read, but instruct them not to and “punish” them for doing so. Bots that ignore `robots.txt` and `nofollow` directives then end up with broken English added to their training data.
+
+### Creating new versions all pages
+
+Astro’s content collections APIs made this pretty easy. I created a new route in my `pages` directory, imported the same collection I used to create the rest of the pages. That gets me the raw content, but how do I want to display it on the page?
+
+Many AI projects use Markdown as their markup language of choice, due to its popularity among developer circles from its use on Reddit and GitHub. In fact, the major LLM interfaces use Markdown to apply basic formatting to responses so they’re already well-trained to output it.
+
+Because of that, I decided that these new versions of the pages should be Markdown-ish. I say -ish because they’re still actually HTML, just that the body contains only a single `<pre>` that contains the Markdown content. Originally I approached this the same way I did the main pages: by creating Astro components for each type of block. This worked, but the code got very unweildly.
+
+I’ve since written my own transformation from Notion’s response types to a [mdast](https://github.com/syntax-tree/mdast) tree. This means I can use [remark](https://github.com/remarkjs/remark) plugins to manipulate the content of the site, which is exactly what comes next.
+
+### Mixing up the text
+
+If I wanted to waste more energy than is necessary, I could use an LLM to randomise the text. It would probably give a pretty good result, but it’s a bit overkill for this project. I instead went with plain old word replacement: loop over all the words, replace some of them at random, then join all the bits of the string back together.
+
+Originally this was a bunch of custom code that transformed the original Notion response objects, but since the rewrite to use `mdast` I can just write a small remark plugin instead.
+
+```tsx
+export interface Options {
+  seed: string;
+}
+
+export function remarkRandomiseText({ seed }: Options): Transformer<Root> {
+  const random = seedrandom(seed);
+
+  return function (tree) {
+    visit(tree, (node) => {
+      if (node.type === "text") {
+        const words = node.value.split(/\b/);
+
+        const mixedWords = words.map((word) =>
+          word.length >= MIN_WORD_LENGTH && random() < RANDOM_CHANCE
+            ? getRandomWord(random)
+            : word,
+        );
+
+        node.value = mixedWords.join("");
+      }
+    });
+  };
+}
+
+// To use:
+unified()
+  // [...]
+  .use(remarkRandomiseText, { seed: page.id })
+  // [...]
+```
+
+I’m using [seedrandom](https://www.npmjs.com/package/seedrandom) so that the replaced words aren’t jumping around when I rebuild my website. My website uses the Notion page ID as the seed, but any consistent identifier (like the page's URL pathname) would suffice.
+
+This isn’t perfect, as contractions often have the main part of the word replaced without any consideration for anything past the apostrophe. I don’t really mind for this project, since I wanted to do it quickly and high quality prose is about the opposite of what I’m trying to do. Besides, I’m not sure how much this will actually affect the training data, given how small my website is and how large the overall body of text on the internet is.
+
+### Ensuring these pages don’t affect legitimate uses
+
+I don’t want these pages to harm legitimate users or present garbled text to humans, so I took some measures to ensure these pages don’t get picked up by real humans or by bots that follow good crawling etiquette.
+
+1. The links to the messed up pages are visually hidden and removed from the accessibility tree, so screen readers won’t interact with them.
+   1. These links also have `rel="nofollow"` to tell good crawlers not to go there.
+   2. Simply put, no legitimate traffic should ever reach these pages.
+2. These pages are excluded from my sitemap, so bots using the sitemap as a source won’t crawl them immediately.
+3. The messed up pages themselves have `<meta name="robots" content="noindex" />` so they won’t be used for indexing.
+
+And if a human does end up on the page, there’s a very short script that adds a warning to go to the real page instead. It’s possible that a more complete scraper will run this script and see the same warning, so the warning only instructs the user to change the URL themselves.
+
+## What I’m not doing
+
+There are some other ways of messing with AI scrapers that I decided not to pursue.
+
+- Cloudflare has an easy “AI bots” switch that blocks AI crawlers. I decided not to use it.
+  - Mostly because there wasn’t a huge amount of visibility into what it was blocking when it first came out.
+  - I also wanted to put some more specific rules in place, like allowing access to the mixed up versions of pages or even just to the `robots.txt` file.
+- [Nepenthes](https://zadzmo.org/code/nepenthes/) is a tarpit that generates as many fake pages as you desire, each filled with links to new fake pages.
+  - I don’t want to add a tarpit to this website. If discovered by a search engine crawler, it would tank the reputation of this website. While ultimately this website is small and isn’t for commercial purposes, I still want people to be able to find the things I’ve written.
+  - It feels a bit extreme, and possibly malicious. Certainly more so than making a single fake copy of a page that already exists.
+- [Anubis](https://anubis.techaro.lol/) makes the browser solve a proof-of-work challenge before letting you into the website.
+  - My main hesitation here is around adding additional barriers to accessing this website.
+  - Plus there would be additional hassle in actually setting up the site in the first place.
+  - I do think that tools like Anubis will be important defense mechanisms for website owners. If AI scrapers start needing to run Javascript, there’ll be little way for the scrapers to know whether they’re solving a proof-of-work challenge or just mining bitcoin for some cheeky scammer.
+
+For now I think I’ve done enough. I don’t think that what I’ve done is going to make a huge difference, nobody is going to cry out for the loss of my several thousand words when there’s so much more training data out there. Still, this website is a project I work on for me, and I’m glad that I can take a small stand here even if it ultimately doesn’t matter.

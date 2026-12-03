@@ -1,0 +1,17 @@
+{
+  "headings": {
+    "369cbae9-6d73-8164-bfde-e4dcf9156f2e": "setting-up-a-wireguard-network",
+    "369cbae9-6d73-8109-aa9b-fef446dd4788": "install-wireguard",
+    "369cbae9-6d73-8167-b7cb-d73338a8914e": "generating-keys",
+    "369cbae9-6d73-81ba-8a5e-f9fa30a062f0": "configurations",
+    "369cbae9-6d73-816a-910d-e711cb533923": "server",
+    "369cbae9-6d73-81fb-8c22-c28123b8c604": "peer",
+    "369cbae9-6d73-8120-b4f5-e06022ea1e88": "running-wireguard",
+    "369cbae9-6d73-8113-86e6-d828ee33b4e4": "start-on-boot",
+    "369cbae9-6d73-8119-8950-e288f68d6a59": "connecting-to-an-upstream-wireguard-vpn",
+    "369cbae9-6d73-81f7-9ac7-f2bcae59f8e4": "the-end"
+  },
+  "targets": [
+    "369cbae9-6d73-81af-8b7d-db193a9f928c"
+  ]
+}

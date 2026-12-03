@@ -1,0 +1,11 @@
+{
+  "headings": {
+    "e733f20c-fe28-47e2-aa10-318707789cd4": "prerequisites",
+    "00948b86-3dba-4c6e-8a78-b1ad5d8103ce": "configuration",
+    "14e395ec-bffa-4950-8c49-3adc6e11576c": "providers",
+    "65781b69-dddc-49dd-9d0e-21b5e5b01ecd": "creating-the-tunnel",
+    "556735e5-c2c6-4800-a776-b13818aa3133": "running-cloudflared-in-kubernetes",
+    "7c23ef3d-dafb-4a06-8fba-933c3ce6dc00": "configuring-dns-records"
+  },
+  "targets": []
+}

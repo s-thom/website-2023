@@ -1,0 +1,106 @@
+---
+title: "Migrating a small project from Remix to Astro"
+slug: "remix-to-astro-with-claude"
+status: "listed"
+published: "2026-03-23"
+edited: null
+created: "2026-03-22T20:26:00.000Z"
+tags: ["react","astro"]
+theme: null
+themeColor: "#6415a9"
+coverSource: null
+stickers: null
+notionId: "32bcbae9-6d73-80f7-a0c0-e74b9b75e726"
+notionLastEdited: "2026-03-28T05:30:00.000Z"
+---
+
+import img_32ccbae9_6d73_8082_be50_f7ab92ae0548 from "./32ccbae9-6d73-8082-be50-f7ab92ae0548.png";
+import img_32ccbae9_6d73_8060_86c0_e5b8a101cc91 from "./32ccbae9-6d73-8060-86c0-e5b8a101cc91.png";
+
+[linkdrop](https://linkdrop.sthom.kiwi/), a small project of mine, was an opportunity for me to try the new (at the time) React meta-framework [Remix](https://remix.run/). Remix has a focus on using built-in browser features, and what can’t be done by the browser should be done by React Router, and what can’t be done by the browser or React Router is your application. It’s a good approach, and given how stable of a foundation React has to be and the backwards-compatibility guarantees of any browser feature, it feels like a solid foundation for an application that will stand the test of time.
+
+<Figure src={img_32ccbae9_6d73_8082_be50_f7ab92ae0548} alt="" />
+
+And that would be a great sales pitch, if it weren’t for the fact that since I made the application there were two rewrites of Remix that means that solid foundation was pretty shaky after all. Combine this with the fact that any React-based application necessarily requires a mountain of Javascript to run and I was starting to sour.
+
+Along comes [Astro](https://astro.build/), which leaves a lot of the focus on web standards aside, but heavily focuses on server-side generation and reducing the amount of Javascript sent to the client. I give it a go for other new projects, but leave linkdrop behind. linkdrop remains a Remix application just chugging away for as long as I don’t need to add anything to it.
+
+Of course, then I need to add something to it. In this case it was a simple invite system, where unique links can be generated in an admin panel and can be used to allow signups without opening them up to the full public. I did this with the Remix codebase, but by then my lack of recent experience with the framework had me working far too slowly. Its route structure just isn’t all that great, in retrospect. So, with my experience with Astro, I thought I’d eventually get around to migrating it.
+
+It took a while, mostly because it turns out it takes a fair bit of effort to migrate even a small project between Javascript frameworks, so I turned to the dark side:
+
+I used Claude.
+
+## Outsourcing my typing
+
+After thinking about the conversion a lot, I realised that even for this application it would take a lot of code writing for me to change all of the components, and shitting out code is something that LLMs are very good at. I have been using Claude at work, so I at least had a basic idea of what these things can do, but I wanted something more to try it out with.
+
+So I gave my credit card details over and typed up an incredibly basic prompt in plan mode. I didn’t want to give it too much detail, just enough to know what the task was and then let it go free.
+
+> This repo is a website for saving links. It currently uses the Remix Javascript framework, but I want to change this to Astro. Can you make a plan for how to convert this repo to Astro?
+
+This produced a plan, which I reviewed and though was OK, so I cleared the context and got it to implement the plan.
+
+Which it did. A few minutes and a few more dollars later, there was an Astro version of a Remix app.
+
+### Cleaning up
+
+During the conversion, Claude had identified a few of the React files that could be made into Astro components (due to not being dynamic on the client), but it didn’t find them all. This meant a second (and third) round of cleanup with Claude, followed by some further manual changes.
+
+I found, in this and at work, that LLMs like to keep things the same as the original implementation rather than changing things to be idiomatic for whatever system you’re working with. In this project, that manifested in a bunch of React components that needed specific prompting to convert, which of course only happened because I knew this project. On a much larger project I imagine that the codebase might be left in a much worse state.
+
+### The security “audit”
+
+On a whim, I decided to ask Claude to do a security audit to see what it found around the login code.
+
+<Toggle summary="Claude’s findings">
+  | Severity | Finding                                               |
+  | -------- | ----------------------------------------------------- |
+  | HIGH     | No rate limiting on login / TOTP                      |
+  | HIGH     | Weak KDF (MD5) for TOTP secret encryption             |
+  | MEDIUM   | Active sessions not invalidated after password change |
+  | MEDIUM   | Deleted users retain valid sessions                   |
+  | MEDIUM   | No CSRF tokens (partially mitigated by SameSite=Lax)  |
+  | MEDIUM   | bcrypt 72-byte truncation — no max password length    |
+  | LOW      | 2FA prompt leaks valid email + password               |
+  | LOW      | Overly permissive email validation                    |
+  | INFO     | Secure flag absent in non-production                  |
+  | INFO     | Superuser bypass hidden field visible in page source  |
+</Toggle>
+
+Those are some valid concerns, but not all of them are actually issues. It still takes a human to triage these issues to check whether something should be done about them. I want to be clear here, I am the only person using this application, so this is more an exercise in learning.
+
+<Toggle summary="My triage">
+  | Severity | Finding                                               | Triage                                                                                                                                                                                                                |
+  | -------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | HIGH     | No rate limiting on login / TOTP                      | Yeah, could fix while we’re at it. 👍                                                                                                                                                                                 |
+  | HIGH     | Weak KDF (MD5) for TOTP secret encryption             | After interrogation, it seems Claude put this in because the example key I had in my local .env file was simple. In production it’s a random string of bytes so this isn’t an issue despite the MD5 usage.            |
+  | MEDIUM   | Active sessions not invalidated after password change | I decided this should be done. 👍                                                                                                                                                                                     |
+  | MEDIUM   | Deleted users retain valid sessions                   | Deleted users can’t do anything, so this is fine to leave.                                                                                                                                                            |
+  | MEDIUM   | No CSRF tokens (partially mitigated by SameSite=Lax)  | [Astro handles CSRF automatically](https://docs.astro.build/en/guides/upgrade-to/v5/#csrf-protection-is-now-set-by-default).                                                                                          |
+  | MEDIUM   | bcrypt 72-byte truncation — no max password length    | Meh.                                                                                                                                                                                                                  |
+  | LOW      | 2FA prompt leaks valid email + password               | I know this is an issue, but don’t really care enough to fix it.                                                                                                                                                      |
+  | LOW      | Overly permissive email validation                    | The best way to validate an email is to [send an email](https://davidcel.is/articles/stop-validating-email-addresses-with-regex/). Also this app doesn’t send emails. Also I’m the only one using this. Not an issue. |
+  | INFO     | Secure flag absent in non-production                  | There is my local and there is production. As long as prod uses secure cookies.                                                                                                                                       |
+  | INFO     | Superuser bypass hidden field visible in page source  | This was my hack to allow sign-up with the environment variable disabled. I can remove it now, I guess. Not an issue.                                                                                                 |
+</Toggle>
+
+So from that list, only two of them are actually worth tackling. I had Claude do something about them, costing me more money for this project that, again, only I use. Its fixes were fine, and done faster than I could have. Claude, and others, do a pretty good job at reading over code and finding issues (which they are more than happy to raise the siren about), but they lack wider context. While I _could_ chase after every one of these issues, it’s not the best use of my time (or money).
+
+## The result
+
+<Figure src={img_32ccbae9_6d73_8060_86c0_e5b8a101cc91} alt="" />
+
+Well, it looks exactly the same as it was before. I guess that’s a good state for a rewrite to be in.
+
+Except there have been some changes. The first is something I could have done in Remix, but was incredibly easy to do with Astro: enabling view transitions. Add a component to the top-level layout, set some IDs on things I want to transition smoothly, and leave everything else with default settings. Just the small fade between pages makes things feel a lot nicer. Though, that wasn’t the main thing I noticed…
+
+You see, I’m a bit of a cheapskate. I started this project when [Fly.io](http://fly.io/) still had their legacy hobby tier of pricing, which was free with allowances for 3 tiny apps (256MB RAM each) before any charges were made. This wasn’t enough for Remix, so I had to bump it up and turn on auto-stop. This meant that when I actually wanted to use the app it would have to start up again. This would take long enough that I’d have to try again, leading to me having to wait around 10 seconds to then refresh and try again. That’s not really acceptable.
+
+The Astro version is much faster, only taking a couple of seconds.
+
+I want to like Remix for its standards-first approach, but I don’t think I’m going to reach for it for any future projects.
+
+As for my time using Claude, it was pretty joyless. I usually work on personal project for the fun of it, but having my hands off the keyboard just wasn’t scratching the itch. I’m glad that I did this, as now I think this project is in a better state, but I will be keeping my LLM usage to a minimum on personal projects from here on out.
+
+I guess that means I still learnt something.

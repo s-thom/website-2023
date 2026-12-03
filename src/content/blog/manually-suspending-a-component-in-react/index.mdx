@@ -1,0 +1,89 @@
+---
+title: "Manually suspending a component in React"
+slug: "manually-suspending-a-component-in-react"
+status: "listed"
+published: "2022-05-10T12:00:00.000+12:00"
+edited: "2024-06-08T12:00:00.000+12:00"
+created: "2023-12-30T04:29:00.000Z"
+tags: ["javascript","react"]
+theme: "react"
+themeColor: "#4b5984"
+coverSource: "[Jacob Morch](https://unsplash.com/photos/Qwg4Bwg4gPk) via Unsplash"
+stickers: null
+notionId: "1c2d63a1-28d1-495e-99d7-54561a4743aa"
+notionLastEdited: "2026-03-28T05:24:00.000Z"
+cover: "./cover.png"
+---
+
+<Callout icon="💡" color="gray_background">
+  _Update (8 June 2024):_ Rewrote to highlight the differences between React 18 and React 19
+</Callout>
+
+## React 19
+
+React 19 makes it really easy: [the `use` hook](https://react.dev/reference/react/use).
+
+```tsx
+function Suspendable() {
+  const value = use(promise);
+
+  // Do something with `value`
+}
+```
+
+It really couldn’t be simpler.
+
+## React 18 and earlier
+
+Of course, the `use` hook hasn’t been around forever, so how would you suspend a component before that?
+
+I originally wrote this article because none of the others at the time actually answered the _how_. Most focused on the new `useTransition` hook or `React.lazy`, which are completely different use-cases to what I wanted. So I decided to change that, do some digging, and write about it myself. I found that I wasn’t the first to do this investigation, but it still wasn’t a quick search away. It turns out it’s rather simple:
+
+### Throw a Promise
+
+When you suspend a component in earlier versions of React, it _throws a Promise_. It took me a moment to realise how interesting of an idea this is. Regular Javascript code has a single mechanism for exiting a function: `return`ing. Except that’s not quite true. `throw`ing is another mechanism for exiting, but instead of resuming execution after the function call, it instead bubbles up to the nearest `catch` block; effectively acting as a failure state. But it doesn’t _have_ to be a failure state.  React is using the exiting feature of throwing to return to a different area of code. It’s like GOTO for the modern era, and much like GOTO it probably shouldn’t be used in this way.
+
+I’ve [written a quick demo app](https://react.dev/reference/react/use) to demonstrate this. When you click the button, the render of Suspendable will throw a Promise that resolves in two seconds. During those two seconds, you see the fallback of the Suspense instead of the button. It’s a small and simple example, though it is utterly useless in a real application. For that, you probably want to take the time to decipher the React team's example.
+
+```tsx
+function Suspendable() {
+  const [isSuspended, setIsSuspended] = useState(false);
+
+  if (isSuspended) {
+    throw new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setIsSuspended(false);
+        resolve();
+      }, 2000);
+    });
+  }
+
+  return (
+    <button onClick={() => setIsSuspended(true)}>
+      Click to suspend
+    </button>
+  );
+}
+
+function App() {
+  return (
+    <Suspense fallback={<p>Fallback</p>}>
+      <Suspendable />
+    </Suspense>
+  );
+}
+```
+
+This example doesn’t show anything to do with handling any values returned by a Promise, as that would distract from the basic concept I’m trying to focus on here.
+
+So, should you be throwing Promises in your own apps? [No](https://stackoverflow.com/questions/59791769/what-is-the-react-official-position-for-throwing-promises-inside-render-function). In most languages, the only thing you can throw is an exception of some sort (or equivalent, like Java's [Throwable](https://docs.oracle.com/en/java/javase/15/docs/api/java.base/java/lang/Throwable.html)), but in Javascript you can throw _anything_; even `undefined`. Generally, throwing non-Error values is ill-advised, and I'd recommend using ESLint’s [`no-throw-literal`](https://eslint.org/docs/rules/no-throw-literal) or typescript-eslint’s [`only-throw-error`](https://typescript-eslint.io/rules/only-throw-error/) for everyday code.
+
+## So how does the `use` hook from React 19 work?
+
+As you might guess from the fact I didn’t dive into how the `use` hook works earlier, React 19 changed how Suspense works. Throwing a Promise no longer suspends a component, instead bubbling that Promise up to the nearest ErrorBoundary.
+
+So how does the `use` hook work if it’s not throwing a Promise?
+
+It throws a custom Error instead, and that error contains a Promise. Unlike the Promise constructor, which is globally available, this Error is only available inside React’s internal code. Doing this means that developers aren’t able to trigger these conditions themselves.
+
+So should you try and hack your way in to get the constructor for this error so you can throw one of them yourself? No, of course not. `use` already integrates right into the Suspense lifecycle, handling all of the logic that you’d just need to re-implement yourself anyway. If you’re doing asynchronous things in modern Javascript then you’re probably already using Promises. `use` unwraps these while also passing errors and loading to ErrorBoundaries and Suspense components respectively. Now there’s a supported path, use that instead.

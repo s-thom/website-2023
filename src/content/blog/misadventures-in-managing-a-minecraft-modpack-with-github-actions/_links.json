@@ -1,0 +1,12 @@
+{
+  "headings": {
+    "23a8c991-1b3c-4e47-ae89-a1147e18a4e2": "doing-graphical-stuff-in-github-actions",
+    "223de629-d27d-4281-a851-5d7b987f05a7": "xvfb",
+    "81f936e3-bd24-45a8-8948-e0831431a39d": "taking-a-screenshot-and-adding-it-to-a-pr-comment",
+    "49253396-c5b8-422c-ac33-8b1cf1c8fc72": "running-minecraft-in-github-actions",
+    "5efc53ca-696b-40ff-bf5b-4194f8ecc7bc": "starting-a-server",
+    "5ecd4981-2a26-492c-ae2e-d0e3bfba349c": "starting-the-client",
+    "dba21501-b532-4df2-ba81-95d5bda3facb": "why"
+  },
+  "targets": []
+}

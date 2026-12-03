@@ -1,0 +1,13 @@
+{
+  "headings": {
+    "122cbae9-6d73-804e-b848-d9fccc9ec09a": "how-it-works",
+    "122cbae9-6d73-8091-b414-c49349816e1d": "detection",
+    "122cbae9-6d73-80c9-805b-c84ded789c17": "finding-leaf-nodes-of-the-dom",
+    "122cbae9-6d73-808a-9631-cfe7215d4889": "how-much-to-delete-at-a-time",
+    "1e1cbae9-6d73-8061-a87c-dc236fd855b2": "deleting-content-from-the-page",
+    "1e1cbae9-6d73-80e2-aa10-f8fe9759bb54": "removing-empty-elements-from-the-page",
+    "1e1cbae9-6d73-8067-8b0d-c9960fc2fcf7": "removing-random-characters-from-text",
+    "1e1cbae9-6d73-80a1-956d-ece5210c3935": "the-final-effect"
+  },
+  "targets": []
+}

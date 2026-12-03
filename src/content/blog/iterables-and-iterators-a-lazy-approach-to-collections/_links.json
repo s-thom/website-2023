@@ -1,0 +1,12 @@
+{
+  "headings": {
+    "25f1de54-9f4f-4f90-af2d-c27da33224a1": "arrays",
+    "23da4323-c191-433c-a188-e5340cd74916": "setting-the-scene",
+    "c6940f4c-9ca0-414a-8690-bd7bab132baa": "iterators-and-iterables",
+    "e1e5fe09-dad0-4116-8931-bc544c550863": "generator-functions",
+    "99a4d64d-8df1-48b7-826c-ac7348ff39ff": "solving-the-original-problem-with-iterators",
+    "a30f849d-74e5-4cea-aae4-f94ce5bf2896": "but-why",
+    "a71e36b4-44e6-47c5-8df1-88242d6be3b9": "whats-next"
+  },
+  "targets": []
+}

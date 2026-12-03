@@ -1,0 +1,16 @@
+{
+  "headings": {
+    "20fbc764-a50e-44a2-af32-5b2e2f547b51": "what-is-kubernetes-actually",
+    "f5ce4a49-9ad7-4100-8099-e258d0328077": "the-anatomy-of-a-cluster",
+    "6c792f3d-874b-4708-b8fa-b91a106dc3bb": "the-basic-components",
+    "20e8ad2a-c92c-4d1a-a7fc-920c2b590414": "namespaces",
+    "28e7750b-cf96-455c-989e-d3fcbc49becd": "configuration-and-volumes",
+    "b9d3e8e7-8ae4-4adf-ac83-2dc4fb249098": "more-networking",
+    "28a039ca-0a4a-435a-a620-5c93605954fd": "nodes",
+    "63039202-834f-4775-ac8e-3d3474577204": "the-two-planes-of-existence",
+    "21af4e61-08e2-4ec3-912a-aeff6df3bb62": "the-control-plane",
+    "37df7567-a82f-4992-9df0-77658328caf4": "the-data-plane",
+    "13ba6da1-737b-4e54-b545-4da2b15eeb3f": "where-to-from-here"
+  },
+  "targets": []
+}

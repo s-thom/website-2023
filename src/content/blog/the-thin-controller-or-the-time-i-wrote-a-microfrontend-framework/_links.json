@@ -1,0 +1,17 @@
+{
+  "headings": {
+    "eb671107-78e4-49bd-a49b-6198836884ee": "background",
+    "7e5ae498-764a-4c94-9475-990a2dfbf1a8": "getting-started",
+    "d0261e43-5562-40f4-8261-f737a686c179": "saving-network-requests",
+    "c2a3a857-3886-4c96-8b8a-8e3d131cbfab": "individually-deployable-widgets",
+    "37ba4ddb-017c-4f1e-a038-7d4b85dfc8f3": "what-was-it-like-to-use",
+    "dbbf8cc5-17ab-42be-a613-5e997994c2ee": "what-was-is-like-to-write",
+    "b70cdc46-4f8f-4a3d-91cb-a15d1d15b6e0": "further-improvements-made-over-time",
+    "0311cf6c-d04c-4f9d-a047-8039d46e5026": "pages",
+    "3e6d8943-efb2-48f0-a83a-e44b29da353e": "recursive-widget-injection",
+    "f4911ccb-fb12-4abc-99f2-e38de0e0e291": "polling-and-the-api-cache",
+    "9bee04c0-f40e-43f7-91b4-d603509e36cf": "notifications",
+    "a78a2bb7-392d-41e7-909c-9d789dd78121": "the-end-of-the-thin-controller"
+  },
+  "targets": []
+}

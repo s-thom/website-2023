@@ -1,0 +1,56 @@
+---
+title: "Ledgers Balancing"
+slug: "botc/ledgers-balancing"
+status: "listed"
+published: null
+edited: null
+created: "2025-10-27T01:55:00.000Z"
+tags: ["clocktower"]
+theme: null
+themeColor: null
+coverSource: null
+stickers: null
+notionId: "299cbae9-6d73-80f8-b20c-e93d204dd691"
+notionLastEdited: "2025-10-28T05:01:00.000Z"
+cover: "./cover.png"
+---
+
+import img_29acbae9_6d73_8099_b33f_ef8eaced5f0f from "./29acbae9-6d73-8099-b33f-ef8eaced5f0f.png";
+
+This is the first custom script I’ve made. For the past couple of months, a group of us at work have been meeting every two weeks to play a game. Since most players are new, we’ve been playing Trouble Brewing. There was some sentiment that people wanted to move on, so as an intermediate step (before jumping into Bad Moon Rising with entirely new characters) I made this script to expand the possibilities. The name of the script, Ledgers Balancing, is mostly for the people at work. If I decide to release and publicise this script more widely I’ll likely rename it.
+
+[View in script viewer](https://botc-script-viewer.sthom.kiwi/ns/Y2BQYWAQ9ElNSU8tKlZwSsxJzEvOzEtnZOAtLilNLCpR0Pgwf1mfJlMZSxUrGwc3T04BL1c7v4CgkPAkEVGxKAA=) or [download PDF](https://sthom.kiwi/static/files/botc/Ledgers%20Balancing.pdf).
+
+<Toggle summary="Expand for image">
+  <Figure src={img_29acbae9_6d73_8099_b33f_ef8eaced5f0f} alt="" />
+</Toggle>
+
+```jsonc
+[{"id":"_meta","author":"stuart (🦎)","name":"Ledgers Balancing"},"librarian","knight","chef","noble","empath","fortuneteller","monk","slayer","soldier","cannibal","farmer","mayor","virgin","ogre","drunk","recluse","saint","poisoner","spy","marionette","scarletwoman","baron","imp"]
+```
+
+## About
+
+Because the players I was storytelling for hadn’t played Sects and Violets yet, I didn’t want to add any madness in. I also didn’t want extra deaths or protections beyond what Trouble Brewing had, so the changes I made used the newer Carousel characters. Ultimately, it ended up being very similar to [Onion Pies](https://www.botcscripts.com/script/4008/1.0.0) (a script based on [Pies Baking](https://www.botcscripts.com/script/1774/0.1.0), itself based on [Strings Pulling](https://www.botcscripts.com/script/840/1.0.0), which is a variant of Trouble Brewing). I only learned about Onion Pies a week after making this script, which proves there are no original thoughts in this world.
+
+The script isn’t quite sorted according to the official script sort order, but since my players were most familiar with Trouble Brewing, I decided to make order it similar to that.
+
+Changes from Trouble Brewing:
+
+- Replaced Washerwoman with Knight.
+  - The Knight’s utility is twofold.
+  - Firstly, if the evil team doesn’t know the pings and ends up leaving them alive, the Knight’s information is devastating. The cost is that the good team needs to trust the info without spreading it too wide.
+  - Secondly, since the Knight’s info is only first night, it can hide a minion that gets star passed to.
+- Replaced Investigator with Noble.
+  - The Investigator’s two pings get diluted to three, but in exchange you know for sure that there are two good players in them.
+- Replaced Undertaker with Cannibal.
+  - I like the Cannibal, it fills the same niche as the Undertaker, but makes the Cannibal work a little more for the confirmation.
+- Replaced Ravenkeeper with Farmer.
+  - This was mostly to provide the bluff to the Imp.
+  - It does also encourage town to keep information closer.
+- Replaced Butler with Ogre.
+  - I wanted to include something a little spicier as an outsider. I think Ogre plays into this quite well.
+- Add Marionette.
+  - Paranoia and world building.
+
+As of writing this, we’ve only played one game of this script, but it seemed to do its job well.

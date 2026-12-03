@@ -1,0 +1,335 @@
+---
+title: "Getting related blog posts using transformers.js and embeddings"
+slug: "related-posts-with-embeddings"
+status: "listed"
+published: "2025-07-04"
+edited: null
+created: "2025-06-08T06:52:00.000Z"
+tags: ["astro","transformers.js"]
+theme: null
+themeColor: null
+coverSource: null
+stickers: null
+notionId: "20ccbae9-6d73-809c-ade1-e599d8909e14"
+notionLastEdited: "2025-07-04T04:53:00.000Z"
+---
+
+Embeddings are an important part of the Large Language Model (LLM) toolchain, being involved at the beginning and end of the process. For a while they’ve been a bit abstract for me, so when I read [Alex Opalic’s post](https://alexop.dev/posts/semantic-related-posts-astro-transformersjs/) about using embeddings to get related blog posts I thought it’d be a fun opportunity to learn more for myself.
+
+So I copied his code.
+
+It’s not _exactly_ a copy, there are a few differences and I will be skipping a lot of the code gluing the interesting bits together. If you’re just looking to copy/paste something, I’ll firstly advise you not to follow my footsteps, but secondly point you towards [this website’s GitHub repository](https://github.com/s-thom/website-2023/tree/main/src/integrations/related-posts) where you can find all the code.
+
+## Comparing pages using embeddings
+
+This part is the most similar to Alex’s post. This is also the most re-usable bit of this entire project as everything after this section will be specific to my website and the way I’ve built it. The goal of this code is to give us an object like `{ '<page-id>': [{ id: '<related-page-id>', similarity: 0.5 }] }`, which we can use later down the line to look up the related pages for any page.
+
+So how do we actually get embeddings for strings in code? Luckily most of the heavy lifting has already been done in training the models and setting up how to use them. The `@huggingface/transformers` library implements the [transformers architecture](https://en.wikipedia.org/wiki/Transformer_\(deep_learning_architecture\)) so we can use in Node or the browser.
+
+```tsx
+// Heavily inspired by (read: large portions copied from)
+// https://alexop.dev/posts/semantic-related-posts-astro-transformersjs/
+
+import { pipeline } from "@huggingface/transformers";
+
+const NUM_SIMILAR_POSTS = 2;
+
+interface RelatedPostInfo {
+  id: string;
+  similarity: number;
+}
+
+// A function to manually normalise a vector (make its length 1).
+// This is important when we go to get the dot product of two vectors.
+function normalise(vector: Float32Array): Float32Array {
+  const length = Math.hypot(...vector);
+  if (length === 0) {
+    return vector;
+  }
+
+  return new Float32Array(vector.map((x) => x / length));
+}
+
+// The dot product tell us how similar two vectors are.
+// +1 means they're identical, -1 means they're completely opposite.
+function dotProduct(a: Float32Array, b: Float32Array) {
+  return a.reduce((sum, num, i) => sum + num * b[i], 0);
+}
+
+async function embedStrings(entries: { id: string; content: string }[]): Promise<{ id: string; embedding: Float32Array }[]> {
+  if (entries.length === 0) {
+    return [];
+  }
+
+  const featureExtractor = await pipeline(
+    "feature-extraction",
+    "sentence-transformers/all-MiniLM-L6-v2",
+    { dtype: "fp32" },
+  );
+
+  const result = await featureExtractor(
+    entries.map((entry) => entry.content),
+    { pooling: "mean", normalize: false },
+  );
+  const [height, width] = result.dims;
+  const data = result.data as Float32Array;
+
+  if (height !== entries.length) {
+    throw new Error(
+      `Incorrect number of extracted results when getting embeddings. Expected: ${entries.length} Got: ${height}`,
+    );
+  }
+
+  return entries.map((entry, i) => ({
+    id: entry.id,
+    embedding: normalise(data.slice(i * width, (i + 1) * width)),
+  }));
+}
+
+function getMostSimilar(
+  currentItem: { id: string; embedding: Float32Array },
+  allItems: { id: string; embedding: Float32Array }[],
+  count: number,
+  threshold = 0,
+): RelatedPostInfo[] {
+  return allItems
+    .map<RelatedPostInfo>((item) => ({
+      id: item.id,
+      similarity:
+        item.id === currentItem.id
+          ? -Infinity // Prevent matching against self
+          : dotProduct(currentItem.embedding, item.embedding),
+    }))
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, count)
+    .filter((item) => item.similarity >= threshold);
+}
+
+export async function getRelatedPosts(posts: { id: string; content: string }[]): Promise<Record<string, RelatedPostInfo[]>> {
+  const embeddings = await embedStrings(posts);
+
+  const relatedPosts = embeddings.map<[string, RelatedPostInfo[]]>((item) => [
+    item.id,
+    getMostSimilar(item, embeddings, NUM_SIMILAR_POSTS),
+  ]);
+
+  return Object.fromEntries(relatedPosts);
+}
+```
+
+For this project I decided to go with the [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) model. It’s small, but that means it’s fast and doesn’t take long to download. All up, the process takes only a few seconds. The main downside is that it only looks at the first 256 tokens of whatever string it’s given. This means I’ll have to front-load my posts or write some additional text that gets fed into the model instead. I did also look at [onnx-community/Qwen3-Embedding-0.6B-ONNX](https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX) and [jinaai/jina-embeddings-v3](https://huggingface.co/jinaai/jina-embeddings-v3), but both of these are much larger and require more computing resources (both time and space) which I could not justify for this project.
+
+### Creating an Astro integration
+
+My website is built using [Astro](https://astro.build/), a server-side Javascript framework. I knew from the start that I wanted this to be in an Astro integration so that I could hook into the lifecycle events that Astro provides. The idea of the integration is that it waits for the content loaders to finish, reads the content from a particular loader, then writes the similarity information to a file that will be read later.
+
+From experimentation, the `astro:build:start` and `astro:server:start` were the best place to put this, though I’d really appreciate a dedicated hook for when content loaders complete. If Astro ever adds a hook like that then I’ll be migrating my code over. Other than that, the code is pretty straight-forward.
+
+```tsx
+import type { AstroIntegration, AstroIntegrationLogger } from "astro";
+import { writeFile } from "node:fs/promises";
+import { getRelatedPosts } from "./similarity";
+
+export interface RelatedPostsOptions {
+  collection: string;
+}
+
+export function relatedPosts({ collection }: RelatedPostsOptions): AstroIntegration {
+  const fileName = `${collection}.json`;
+
+  let dir: URL;
+
+  async function writeSimilarities() {
+    // The getPostsContent() function hasn't been written yet, but imagine that it has.
+    // It will return a Promise<{ id: string, content: string }[]>
+    const posts = await getPostsContent();
+    
+    const relations = await getRelatedPosts(posts);
+    await writeFile(
+      new URL(`${collection}.json`, dir), 
+      JSON.stringify(relations), 
+      "utf-8"
+    );
+  }
+
+  return {
+    name: "related-posts",
+    hooks: {
+      "astro:config:setup": async ({ createCodegenDir }) => {
+        // This creates a .astro/integrations/related-posts directory.
+        dir = createCodegenDir();
+      },
+      "astro:build:start": async () => {
+        await writeSimilarities();
+      },
+      "astro:server:start": async () => {
+        await writeSimilarities();
+      },
+    },
+  };
+}
+```
+
+If you’re writing websites using Astro, I’d recommend getting familiar with writing little integrations like these. It’s a good way of getting closer to the build system and to learn more about how the framework works. This integration is still a little too tied up with my own code, so I’m not publishing it to NPM any time soon, but that shouldn’t stop you from giving it a go.
+
+## Rendering related posts in the HTML
+
+The Astro integration writes all of the similarity data into a JSON file. Since Astro is a server-side framework, we can just read that file back in to get our similarities when rendering the HTML for a page.
+
+```tsx
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+interface RelatedPostInfo {
+  id: string;
+  similarity: number;
+}
+
+// This is the directory created by the integration.
+const BASE_PATH = ".astro/integrations/related-posts/";
+
+export async function getRelatedPosts(collection: string, pageId: string): Promise<RelatedPostInfo[]> {
+  const rawData = await readFile(join(BASE_PATH, `${collection}.json`), "utf-8");
+  const data: Record<string, RelatedPostInfo[]> = JSON.parse(rawData);
+
+  return data[pageId] ?? [];
+}
+```
+
+This function can be called from any `.astro` file, since those are going to be run on the server. All you need to do is match up the related IDs back to actual items in the collection.
+
+```tsx
+// [...page].astro
+
+const blogEntries = await getCollection("blog");
+
+// [...]
+
+const relatedLinks = await getRelatedPosts("blog", page.id);
+const relatedPosts = relatedLinks
+  .map((related) => blogEntries.find((entry) => entry.id === related.id))
+  .filter((entry) => entry !== undefined);
+---
+
+{
+  relatedPosts.length > 0 && (
+    <div class="related-posts">
+      {relatedPosts.map((entry) => (
+        <BlogListPageItem
+          page={entry.data.page}
+          slug={entry.data.slug}
+          showTitle
+        />
+      ))}
+    </div>
+  )
+}
+```
+
+I love it when things simply come together.
+
+There’s just one thing missing. I skipped over how I get the raw string content for a post. There’s a reason for that: it’s not exactly what you should be doing in Astro.
+
+## Reading from content collections without `astro:content`
+
+Alex’s site uses Markdown files in the repo as the content for the website, but mine uses API calls to Notion through a custom-built [content loader](https://docs.astro.build/en/reference/content-loader-reference/). As such I’m not able to just read in the text content of my blog posts as files.
+
+My first instinct was to just use `getCollection` from `astro:content` like I do in the pages code, but the import doesn’t work inside of an Astro integration because the Vite virtual imports haven’t been set up. This meant I needed to find another way.
+
+<Callout icon="🦥" color="gray_background">
+  I was too slow in writing this blog post, and my own code has changed.
+
+  My website is no longer reading directly from `data-store.json`, and is instead using something approximating custom integration hooks to allow data to flow between integrations. I’m not yet ready to write about that, and I still want to write about how I read `data-store.json`, so this post will continue as I originally intended it.
+</Callout>
+
+I first noticed `data-store.json` when digging around for places to store some temporary files during builds. It looked suspiciously like where Astro stores all of the information from content collections, because that’s exactly what it it. It’s not just the collection’s data `JSON.stringify()`-ed, but instead it uses the [devalue](https://www.npmjs.com/package/devalue) library so it can deal with classes and circular references.
+
+The plan is simple, then. Read `data-store.json`, dig into its content, and get out the data.
+
+```tsx
+import { parse } from "devalue";
+import { readFile } from "node:fs/promises";
+
+const DEV_DATA_STORE_LOCATION = ".astro/data-store.json";
+const BUILD_DATA_STORE_LOCATION = "node_modules/.astro/data-store.json";
+
+interface Page {
+  id: string;
+  data: any;
+}
+
+async function getContentFromAstroCollection(
+  collectionName: string,
+  filter: (entry: any) => boolean
+): Promise<Page[]> {
+  // We can't use Astro's virtual `astro:content` import here because it doesn't exist.
+  // Instead, we're doing it live by reading the manifest file that Astro produces.
+  // This is almost certainly going to break one day.
+
+  // Read data from either of the locations where Astro keeps it.
+  // Try read from the development location first, as it's more likely to be up-to-date.
+  let rawStore: string;
+  try {
+    rawStore = await readFile(DEV_DATA_STORE_LOCATION, "utf-8");
+  } catch (err) {
+    try {
+      rawStore = await readFile(BUILD_DATA_STORE_LOCATION, "utf-8");
+    } catch (err2) {
+      throw new Error("Data store file was not found.");
+    }
+  }
+
+  // Parse data from the store.
+  const store: Map<string, unknown> = parse(rawStore);
+  if (!(store instanceof Map)) {
+    throw new Error("Parsed data is not a Map.");
+  }
+  const entryMap = store.get(collectionName) as Map<string, unknown>;
+  if (!(entryMap instanceof Map)) {
+    throw new Error("Entries are not in a Map.");
+  }
+
+  // Filter the entries and return them in the expected format.
+  return Array.from(entryMap.entries()).flatMap(([key, entry]) => {
+    const data = (entry as any).data as any;
+
+    if (!filter(data)) {
+      return [];
+    }
+
+    return { id: key, data };
+  });
+}
+```
+
+With that in hand, I’m able to take each page’s content, parse it into a `mdast` tree, and get the plain text content.
+
+```tsx
+import remarkStringify from "remark-stringify";
+import strip from "strip-markdown";
+import { unified } from "unified";
+// This is my converter from Notion reponses to a Markdown AST.
+// It's not published to npm, but you can find it in my website's source code.
+import { notionToRemark } from "../../lib/unified/notionToRemark";
+
+const processor = unified()
+  .use(strip)
+  .use(remarkStringify);
+
+async function pageToPlainText(page: Page) {
+  // My custom loader for Notion content gives it back in a
+  // Record<string, BlockObjectResponse>, mapping block IDs
+  // to their content.
+	const notionBlocks = page.data.blockMap;
+
+  const tree = notionToRemark(page.id, page.data.blockMap);
+  const processedTree = await processor.run(tree);
+  const stringContent = processor.stringify(processedTree);
+
+  return stringContent;
+}
+```
+
+We can now feed each of the plain text version of the pages into the embedding code from the top to get similarities, and pass it to the rest of the integration’s code.
+
+If you want to see this code in action, just scroll down a little more. For now I’ve kept the “next” and “previous” links in case reading posts chronologically is still a thing people do, but the two links above it are determined by this code. It seems to do a pretty good job given how different my posts tend to be.

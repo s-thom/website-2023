@@ -1,0 +1,52 @@
+---
+title: "Linkdrop, my personal link bookmarking thing"
+slug: "linkdrop-my-personal-link-bookmarking-thing"
+status: "listed"
+published: "2022-06-15"
+edited: null
+created: "2023-12-30T04:29:00.000Z"
+tags: ["react","projects"]
+theme: null
+themeColor: null
+coverSource: null
+stickers: null
+notionId: "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8"
+notionLastEdited: "2026-03-22T22:26:00.000Z"
+cover: "./cover.png"
+---
+
+import img_67be609f_5eed_46d5_9748_af88c7780c74 from "./67be609f-5eed-46d5-9748-af88c7780c74.jpg";
+import img_71d5096a_f6be_4f25_b44a_c88ae6eddf5c from "./71d5096a-f6be-4f25-b44a-c88ae6eddf5c.png";
+
+I’ve started another side project.
+
+<Figure src={img_67be609f_5eed_46d5_9748_af88c7780c74} alt="Source: Reddit">
+  Source: [Reddit](https://www.reddit.com/r/ProgrammerHumor/comments/gtw8xl/side_projects_are_more_interesting_always/)
+</Figure>
+
+I end up reading a lot of articles/watching a lot of videos about various programming topics, and a few other ones. Most of them are forgettable and don’t need remembering. This article, for instance, will fall into that category for almost everyone reading this. Occasionally, though, I find a nugget of information that I want to save.
+
+I’ve already solved this problem for myself once before with a project called [the-index](https://github.com/s-thom/the-index). It’s a website where I can submit links, tag them with labels, and then search for things based on those labels later. So what compelled me to make this all over again?
+
+1. The only reason Javascript developers ever start side projects is to try out the new fancy framework on the block.
+2. Storage is hard.
+3. I was still getting annoyed at knowing I’ve read something, but not knowing where.
+
+This led very clearly into my goals for the project:
+
+1. Learn something new
+2. Create an application for saving links without feature creep.
+
+---
+
+To cut a long blog post short, this was ultimately your typical small project. I started by defining a really small scope for the project, and a mostly set list of features. Having this list prevented the feature creep I had when attempting this last time.
+
+<Figure src={img_71d5096a_f6be_4f25_b44a_c88ae6eddf5c} alt="linkdrop’s search page, illustrating the tag search">
+  linkdrop’s search page, illustrating the tag search
+</Figure>
+
+By far the biggest time-saver was Remix’s “stacks”, which is just their term for a starter repository. The one I chose, [the blues stack](https://github.com/remix-run/blues-stack), includes basic email login (with registration) and a Postgres database with an ORM. Having these saved me from having to spend time worrying about how I handle those areas.
+
+One of the other things the stack included by default was configuration for [fly.io](https://fly.io/), which is a container PaaS company that [actively encourages getting around their pricing](https://fly.io/docs/about/pricing/#:~:text=Billing%20is%20per%20organization,friends.) (_update: this is no longer the case_) in their official documentation. This took care of the whole storage situation, meaning I didn’t need to worry about the deploy process for the app.
+
+Should you use linkdrop? Probably not, there are almost certainly better bookmarking services out there. This was me wanting to make something using a framework I hadn’t used before to expand my horizon. Honestly, Remix has some good ideas that have affected how I’ve thought about writing code (I might write something about it later, if I can find a good angle to approach from), and I have a new place to save interesting things I find on the internet. My goals were achieved, so this was a success.

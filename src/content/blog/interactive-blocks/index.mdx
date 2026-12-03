@@ -1,0 +1,83 @@
+---
+title: "How this site handles interactivity"
+slug: "interactive-blocks"
+status: "listed"
+published: "2024-09-04"
+edited: null
+created: "2024-09-01T06:07:00.000Z"
+tags: ["javascript","this-website"]
+theme: null
+themeColor: "#6b3667"
+coverSource: null
+stickers: null
+notionId: "c9d1bb41-9c57-4ec9-8bff-6734a4675bea"
+notionLastEdited: "2026-03-28T05:30:00.000Z"
+---
+
+The current iteration of my website is built using [Astro](https://astro.build/), a semi-static site generator. I say semi-static because there is a way to run it on a server or on serverless functions, but I’m not doing that. Instead, I’m having it generate static HTML that can be copied to any old web server. I use it mostly for its clear separation of server-generated HTML and client-side scripting, while still having a pretty nice developer experience.
+
+What I might not have mentioned before is that the content for the website is stored in [Notion](https://www.notion.so/). Notion uses a system of blocks, with each block representing a part of the content. This paragraph and the last one are each blocks, an image is a block, a quote is a block, each individual bulleted list item is a block, and so on. But there isn’t a block type for [a shader with options to edit](/blog/header-shader-effects) or [sections of text written with entirely different fonts](/blog/the-best-puzzle).
+
+So what did I do to get around this limitation? First, we need to talk about a different problem.
+
+## Syntax highlighting
+
+Code blocks allow you to specify which programming language the code is written it so that it can have syntax highlighting applied. This is pretty standard for an editing environment that allows you to type code. However, the list of languages that Notion supports is different to the list of languages that the syntax highlighting I use ([Shiki](https://shiki.style/)) has.
+
+This difference in language support leads to two scenarios:
+
+1. If there’s a language that Shiki supports but Notion doesn’t, then since I can’t select it there’s no way for me to highlight code in that language.
+2. If there’s a language that Notion supports but Shiki doesn’t, then the website build crashes and I can’t update my website.
+
+Both of these are bad, but the latter is worse. To solve that one I added some extra code to check against a known list of languages (including mapping between the names Notion uses and Shiki’s) and fall back to plain text if it’s not found.
+
+### Language overrides
+
+But there’s still the problem of using languages that Shiki supports but Notion doesn’t allow me to specify. After a few failed ideas, I figured something out.
+
+I was already pre-processing the code blocks to ensure it wouldn’t crash at build time, so why not do more processing. I added a check to see if the first line of the content was a special comment, and to use the language specified if so.
+
+```text
+# lang:some-other-language
+// The rest of the code
+```
+
+(As an aside, since this code block has one of these special comments at the start, I had to add `# lang:text` above that line to make sure it didn’t break.)
+
+Those two solutions meant I was able to write code and use any of the highlighting options in Shiki for my site.
+
+## Component overrides
+
+So how does that help with adding interactivity to my website?
+
+Well, some time later I realised I could (ab)use this system more. I could add a special “language” for overriding the code block’s content with whatever I liked. I also added [fenceparser](https://www.npmjs.com/package/fenceparser), which allows me to add more options into the special comment line using a syntax already established in some extended Markdown dialects.
+
+Any time I want to add some new interactive element to my website, all I need to do is:
+
+1. Write the code for the new component.
+2. Add it to a switch/case of the component names.
+3. Add a code block with a special comment at the start.
+
+It’s a pretty flexible system, allowing me to add little bits of interactivity right in the middle of the rest of the site.
+
+To demonstrate how the system works, I’m going to embed a simple shader that outputs the same colour for every pixel, but has an option that allows you to change that colour. The `ShaderPlayground` component takes the text content of the code block and extracts out the options JSON and fragment shader.
+
+```text
+#lang:override component=ShaderPlayground
+--- options ---
+{"uColor":{"type":"rgba","value":[0.85,0.2,0.2,1]}}
+--- fragment ---
+#version 300 es
+precision highp float;
+
+uniform vec4 uColor;
+out vec4 outColor;
+
+void main() {
+  outColor = uColor;
+}
+```
+
+<ShaderPlayground id="ffc64ccd-df83-4ce4-9286-9083c50be9d2" content={"--- options ---\n{\"uColor\":{\"type\":\"rgba\",\"value\":[0.85,0.2,0.2,1]}}\n--- fragment ---\n#version 300 es\nprecision highp float;\n\nuniform vec4 uColor;\nout vec4 outColor;\n\nvoid main() {\n  outColor = uColor;\n}"} />
+
+The only constraint I’ve come up against is that I can’t add other blocks inside a code block, meaning I’m not really able to put regular content inside of anything custom I write. So far that hasn’t been a deal breaker, but I’m sure I can figure out a way around it if I ever need to.

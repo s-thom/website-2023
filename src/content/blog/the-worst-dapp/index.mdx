@@ -1,0 +1,238 @@
+---
+title: "Ruining my own website for no real good reason"
+slug: "the-worst-dapp"
+status: "listed"
+published: "2024-10-01"
+edited: "2026-05-22"
+created: "2024-10-17T06:54:00.000Z"
+tags: []
+theme: null
+themeColor: null
+coverSource: null
+stickers: null
+notionId: "fdb4c504-f5db-4918-b1fc-8e1b6a3af1ad"
+notionLastEdited: "2026-05-22T22:58:00.000Z"
+---
+
+I’ve had this post sitting in the backlog for a long time, nearly 2 years at the point I’m publishing. Also, I’m lying about the date this post was published, as I think it fits better at the time the script was added rather than when I published this. Since I started writing this post, hundreds of people have been inconvenienced by a very small script I added out of spite. This post is about that script.
+
+I really don’t like the culture around cryptocurrencies, so I had an idea: turn my website into the world’s most useless (and user-hostile) crypto-enabled application. If you have a wallet extension installed in your browser, you should be seeing this page start to delete itself. If you don’t have a wallet and want to try this out for yourself, click the button below. Just be aware that there’s no way to pause it and you’ll need to refresh the page to stop it. That’s fine because this is a website and refreshing is OK on the internet.
+
+<MockWeb3IsAScamButton />
+
+## How it works
+
+I doubt anyone else will want to do this, but maybe it’ll inspire something new from someone else. This problem nicely breaks down into three parts:
+
+1. Detecting crypto wallets in the browser.
+2. Finding elements we want to delete content from.
+3. Actually deleting the content.
+
+### Detection
+
+Ironically, I had to pore over a fair amount of documentation for how to interact with crypto wallets in the browser. In order to affect the browser at all, the user has to install one of many browser extensions. These extensions use one of two main mechanisms to expose themselves, with some slight variation depending on the cryptocurrency used.
+
+The first mechanism is injecting a global variable into the page. This will be something like `window.ethereum`. This way of integrating wallets is going out of fashion as only one extension will be able to set the property, and since every wallet extension wants to be the one that gets used, this leads to a race to be the first so you can block all the others. Detecting wallets this way is pretty easy, just chuck all of the common properties into an `if` statement.
+
+```tsx
+// Some common properties set by wallets. There may be others, but this is good enough.
+if (
+  "etherium" in window ||
+  "web3" in window ||
+  "solana" in window ||
+  "wallets" in window.navigator) {
+  // [...]
+}
+```
+
+The second mechanism is to use events. The wallet will register an event listener for applications to request wallets, and the application registers an event listener for a response. I think this is a well-designed system, as it allows the extension to display a confirmation to ask if the user really wants the site to even know about any wallets at all. Most wallets don’t. The main implementations of this idea at the moment are [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963) and [Wallet Standard](https://wallet-standard.github.io/wallet-standard/). Since I’m not actually building a full application, I can just use the necessary events directly without installing extra Javascript libraries. This part of the script is given to every user of this website, so I want to make it as small as possible, and using full-featured packages from NPM is the opposite of that.
+
+```tsx
+window.addEventListener("eip6963:announceProvider", handleEip6963Wallets);
+window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+window.addEventListener("wallet-standard:register-wallet", handleWalletStandardWallets);
+window.dispatchEvent(new Event("wallet-standard:app-ready"));
+```
+
+If I detect any response at all, whether or not any wallets are authorised, then I know a wallet extension is installed to the browser as there is no other reason for the response events to come back.
+
+### Finding leaf nodes of the DOM
+
+Modern CSS makes this really easy to do:
+
+```css
+body :not(:has(*)) {}
+```
+
+Just select every element that does not contain any elements. I’ve also made sure to only select descendants of `body` as I don’t want to delete anything from the `head`.
+
+Unfortunately that doesn’t quite match what I need, as there are some clusters of elements that you want to treat as just one. `<svg>` and `<picture>` present themselves to users as a single thing, but are often made of many inner elements. This means we need to treat `<svg>` and `<picture>` elements as leaves too. SVGs would slowly delete parts of the image, leading to weirdness, and deleting the `<source>`s of a `<picture>` would cause the browser to load multiple versions of the same image. While I am destroying my website with this code, I at least want to be considerate about it.
+
+```css
+body :is(svg, picture, :not(:is(svg *, picture *)):not(:has(*)) {}
+```
+
+Let’s break that down for a bit. First up we have the outer `:is()`, which selects our `<svg>` and `<picture>` elements as well as the next compound selector. We don’t want to capture any of their children, so we have to exclude `svg *` and `picture *` using the `:not()`. The `:is()` selector makes this part lot more compact, which is why I use it here. Then all remaining candidates need to not have any children, which we can use the previous selector for.
+
+Upon trying this out, I realised that the `<script>` and `<style>` elements were also having their content deleted slowly, which had some chaotic effects. We’ll want to exclude those too. We can just shove them in the first `:not()` alongside the other things we want to exclude.
+
+```css
+body :is(svg, picture, :not(:is(script, style, svg *, picture *)):not(:has(*)) {}
+```
+
+And that’s it, that’s how to select (a subset of) the leaf nodes of a document. You can then put that selector into `document.querySelectorAll()` to get the list in Javascript.
+
+### How much to delete at a time?
+
+This was probably the most involved part of the project. The end goal is to slowly delete characters and elements from the page until nothing is left, over a period of about 5 minutes. In reality, the time is a bit longer depending on the number of elements, but I’m not going for absolute precision here. It just has to be good enough.
+
+Since we want the whole process to take a relatively constant amount of time, we need to figure out how quickly to remove content from the page. To do that we need to know how much stuff there actually is. We can then divide that by the amount of time we want it to take to get how much to delete for every millisecond that passes. This will mean the deletion process isn’t slowed down by external factors, like if the browser tab goes inactive. If the tab is paused and resumed, I want it to do the work it would have done while paused.
+
+```tsx
+const MS_TO_DESTRUCTION = 5 * 60 * 1000;
+
+function getCharactersPerMs() {
+  let count = 0;
+  document
+    .querySelectorAll("body :is(svg, picture, :not(:is(script, style, svg *, picture *)):not(:has(*))")
+    .forEach((element) => {
+      if (element.textContent) {
+        count += element.textContent.length;
+      } else {
+	      // Also increment the counter for leaf nodes without text, as these will be removed in one go.
+        count++;
+      }
+    });
+
+  return count / MS_TO_DESTRUCTION;
+}
+```
+
+We can then set up a loop that runs on every frame the browser renders. This loop will figure out how many characters will be removed this frame, and then call a `removeSomeCharacters()` function we’ll define soon.
+
+```tsx
+  const numToRemovePerMs = getCharactersPerMs();
+  let lastTimestamp = performance.now();
+
+  function onFrame() {
+    const now = performance.now();
+    const msElapsed = now - lastTimestamp;
+
+    const toRemoveRaw = numToRemovePerMs * msElapsed;
+    const toRemoveInteger = Math.floor(toRemoveRaw);
+    // Since there's likely to be a fractional part of a character to remove, 
+    // add a chance to remove an extra character based on weight.
+    const toRemove = toRemoveInteger + (Math.random() < toRemoveRaw - toRemoveInteger ? 1 : 0);
+    removeSomeCharacters(toRemove);
+
+    lastTimestamp = now;
+    requestAnimationFrame(onFrame);
+  }
+  // Start the loop
+  onFrame();
+```
+
+I’m using `performance.now()` as opposed to `Date.now()` as it is guaranteed to always go up, while `Date.now()` can change based on system time.
+
+### Deleting content from the page
+
+There are two separate problems here: elements with text content, and elements that don’t. The main difficulty here is that I don’t want to remove all of the characters from a single element, and instead spread the character removal around the page. This means doing a loop removing some number of characters until we’ve removed enough for this frame.
+
+```tsx
+function removeSomeCharacters(charsToRemove: number) {
+  let removedChars = 0;
+  while (removedChars < charsToRemove) {
+    // Select a random leaf element
+    const leafElements = getLeafElements();
+    if (leafElements.length === 0) {
+      return;
+    }
+    const element = leafElements[Math.floor(Math.random() * leafElements.length)];
+
+    if (element.textContent) {
+      // TODO: Remove characters
+  
+      // Add to the total so we eventually exit the loop
+      removedChars += howeverManyWereRemoved;
+    } else {
+      // TODO: Remove element
+      
+      // Add to the total so we eventually exit the loop
+      removedChars++;
+    }
+  }
+}
+```
+
+#### Removing empty elements from the page
+
+Since we’re only selecting leaf modes of the DOM, elements with no text content  should just be removed from the page entirely. The simplest way to do that is `element.parentElement.removeChild(element)`. However what if that element was the only child of its parent. Now that element is an empty leaf node and should be deleted too. This process is recursive, and in the most extreme could continue all the way up to the `<body>` element.
+
+Since this will be used in a couple of places, I wrote a quick function to handle this. It will continue until there is no parent element or until the node has text content or children.
+
+```tsx
+function removeRecursive(element: Element) {
+  let currentElement = element;
+
+  do {
+    const parent = currentElement.parentElement;
+    if (!parent || parent === currentElement) {
+      break;
+    }
+
+    parent.removeChild(currentElement);
+    currentElement = parent;
+  } while (
+    // Continue loop while element has no text or children remaining
+    !currentElement.textContent?.trim() &&
+    currentElement.children.length === 0
+  );
+}
+```
+
+Hey look, an actual `do...while` loop in the wild. Neat.
+
+We just call this whenever we need to remove an element. Obviously this is in the `TODO` comment earlier, but this will also be useful if deleting characters from an element causes it to become empty.
+
+#### Removing random characters from text
+
+The easiest way to delete random characters is to turn the string into an array, then `.splice()` a character at random indices. The additional complication here comes from wanting to limit the number of characters removed per element to make the effect appear like it’s happening everywhere at once instead of one element at a time.
+
+```tsx
+const chars = element.textContent.split("");
+
+// Limit the number of characters that can be removed from each element to spread the removals around.
+const toRemove = Math.min(charsToRemove - removedChars, 3);
+
+// If we would remove all the characters, remove the node instead.
+if (chars.length <= toRemove) {
+  removeRecursive(element);
+  removedChars += chars.length;
+  
+  // Note that we're inside a while loop, so continue will go to the next iteration of that loop.
+  continue;
+}
+
+for (let i = 0; i < toRemove; i++) {
+  chars.splice(Math.floor(Math.random() * chars.length), 1);
+  removedChars++;
+}
+
+const newContent = chars.join("");
+// If it's just whitespace left, may as well delete it.
+if (element.textContent.trim() === "") {
+  removeRecursive(element);
+  continue;
+}
+```
+
+## The final effect
+
+With all of that put together, we end up with code that will slowly delete the web page it’s running on. It’s not something I expected to write when I started working on this iteration of my website, but since this site is a project for fun, I decided to just go along with the idea.
+
+In case you haven’t tried it yet, here’s another button to trigger the effect for yourself. Now that you know how this works, you can probably guess that all this button does is fire off one of the events that tells an applications what wallets it can use.
+
+<MockWeb3IsAScamButton />
+
+Is this actually going to be effective? Absolutely not. I expect that approximately 0 people will change their behaviour based on what I’ve built here.

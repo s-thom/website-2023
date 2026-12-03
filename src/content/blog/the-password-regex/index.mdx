@@ -1,0 +1,109 @@
+---
+title: "The password regex"
+slug: "the-password-regex"
+status: "listed"
+published: "2022-04-20"
+edited: null
+created: "2023-12-30T04:29:00.000Z"
+tags: ["javascript","regex"]
+theme: null
+themeColor: null
+coverSource: null
+stickers: null
+notionId: "8b73294e-a1f8-4576-bd2b-0a4644c52798"
+notionLastEdited: "2024-09-16T06:30:00.000Z"
+cover: "./cover.png"
+---
+
+import img_00705069_4d1e_4a4c_a041_98ce0d90bf28 from "./00705069-4d1e-4a4c-a041-98ce0d90bf28.png";
+
+<Callout icon="⛔" color="red_background">
+  Don’t use this regex. Solve it in code instead.
+</Callout>
+
+One day a friend pinged me in Discord and pasted in a regular expression.
+
+```tsx
+/^(?:(?:(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]))|(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))|(?:(?=.*[0-9])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))|(?:(?=.*[0-9])(?=.*[a-z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))).{8,32}$/
+```
+
+<Figure src={img_00705069_4d1e_4a4c_a041_98ce0d90bf28} alt="" />
+
+The regex is built for using in a “new password” field, in which the user’s new password must meet a set of criteria before being accepted by the system.
+
+I later searched for it and [found it on a tutorial site](https://www.ocpsoft.org/tutorials/regular-expressions/password-regular-expression/). I’m just glad my friend is sensible enough to not use this regex.
+
+## What you should be doing instead
+
+Solve this problem in code. First, check the length of the string. If it’s not the right length, then you don’t need to run the rest of the validation. For each of the character requirements, test it against the string and if it passes increment a number. At the end if this number is greater than the threshold, in this case 3, then the password is acceptable.
+
+The method described above can be modified to return the reasons why the password is not valid. That information could be used to display to the user which criteria haven’t been met, providing more immediate feedback and how they can fix the issue. Better user experience, and more maintainable code.
+
+## Regex Explanation
+
+The set of criteria for a string to match the regex is:
+
+- The password must be 8-32 characters long
+- The password must contain three of the following items:
+  1. A number
+  2. A lowercase letter
+  3. An uppercase letter
+  4. A symbol (any of `.!@$%^&(){}[]:;<>,.?/~_+-=|`)
+
+Each of these on their own is a simple regex:
+
+- Length can be tested using `.{8,32}`
+- Numbers can be matched using `\d` or `[0-9]` (which this regex uses, perhaps for compatibility for engines that don’t support backslashed character classes)
+- Lowercase letters can be matched with `[a-z]`
+- Uppercase letter can be matched with `[A-Z]`
+- The list of symbols above can be matched with `[.!@$%^&(){}[\]:;<>,.?/~_+-=|]`
+
+So if each requirement in the password can be expressed so easily on their own, why is the password regex so long? The reason comes from accepting strings that only have three of the four constraints. In order to support this, the regex needs to specify each of the possible combinations of 3 of the criteria. Since regexes use a regular grammar (that’s the “regular” in “regular expressions”) it can’t use variables or similar constructs, so each of the groups must be duplicated each time they’re used.
+
+```text
+(?:
+  (?:(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]))|                           // number, lower case, upper case
+  (?:(?=.*[a-z])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))| // lower case, upper case, symbol
+  (?:(?=.*[0-9])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))| // number, upper case, symbol
+  (?:(?=.*[0-9])(?=.*[a-z])(?=.*[*.!@$%^&(){}[]:;<>,.?/~_+-=|\]))  // number, lower case, symbol
+)
+.{8, 32}                                                           // length between 8 and 32 characters
+```
+
+---
+
+Oh, and did you notice a bug in the regex? There are actually two, both of them in the symbol matching:
+
+1. The character classes being used for symbol matching are terminated too early.
+2. There is a range in the character class that is including numbers as symbols.
+
+The first issue results in a situation where the symbol requirement must be either:
+
+- directly before the next matching segment and one of `*.!@$%^&(){}[` followed by the literal string `:;<>,.?/~_+-=`, optionally followed by any character, followed by the literal string `/~`, followed by at least one underscore, followed by the literal string `-=`.
+- A single `]`
+
+This issue can be solved by escaping the correct closing square bracket.
+
+```diff
+- [*.!@$%^&(){}[]:;<>,.?/~_+-=|\]
++ [*.!@$%^&(){}[\]:;<>,.?/~_+-=|]
+```
+
+The second issue comes from the fact that a hypen (`-`) has special meaning in a character class: it specifies a range of characters, starting from the code point of the character before the hyphen to the code point of the character after it (inclusive). In the case of this regex, there’s a range from `+` (hex `2B`) to `=` (hex `3D`). This range includes the code points for the digits (hex `30` to `39`). This means that a password with at least two digits in it counts as having a number and a symbol, even if none of the characters you’d usually think of as symbols are present.
+
+This can be solved in two ways: shifting the hyphen to the end of the character class, or escaping the hyphen with a backslash.
+
+```diff
+- [*.!@$%^&(){}[\]:;<>,.?/~_+-=|]
++ [*.!@$%^&(){}[\]:;<>,.?/~_+=|-]
+ or
++ [*.!@$%^&(){}[\]:;<>,.?/~_+\-=|]
+```
+
+Here’s the final fixed version of the password regex:
+
+```tsx
+/^(?:(?:(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]))|(?:(?=.*[a-z])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[\]:;<>,.?/~_+\-=|]))|(?:(?=.*[0-9])(?=.*[A-Z])(?=.*[*.!@$%^&(){}[\]:;<>,.?/~_+\-=|]))|(?:(?=.*[0-9])(?=.*[a-z])(?=.*[*.!@$%^&(){}[\]:;<>,.?/~_+\-=|]))).{8,32}$/
+```
+
+Don’t use it.

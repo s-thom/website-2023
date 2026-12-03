@@ -1,0 +1,322 @@
+{
+  "057c4112-5b11-4a31-815c-30ff293867a7": [
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.5534036724666701
+    },
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.5483797801411369
+    }
+  ],
+  "10df5f20-982c-4e2a-9a7d-cb42180a1a43": [
+    {
+      "id": "644dcbce-ac94-497b-92f5-c6da386152f9",
+      "similarity": 0.44984658199766075
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.3485094315652157
+    }
+  ],
+  "1c2d63a1-28d1-495e-99d7-54561a4743aa": [
+    {
+      "id": "67d0fff5-2293-43e2-8158-653cd48742b7",
+      "similarity": 0.4401198180560597
+    },
+    {
+      "id": "402dae11-1d10-4f5d-a6df-123caf48f843",
+      "similarity": 0.41806750887318556
+    }
+  ],
+  "20bcbae9-6d73-80ab-9dee-ecf0cbb96f08": [
+    {
+      "id": "a29f3a66-c8be-4cb7-806b-b755073c0d0c",
+      "similarity": 0.3903116773346317
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.3638456985852542
+    }
+  ],
+  "20ccbae9-6d73-809c-ade1-e599d8909e14": [
+    {
+      "id": "369cbae9-6d73-8129-a466-ca2ff57ec32d",
+      "similarity": 0.5321351186061934
+    },
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.49114661191513076
+    }
+  ],
+  "32bcbae9-6d73-80f7-a0c0-e74b9b75e726": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.6915448121619799
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.6745357521853903
+    }
+  ],
+  "368cbae9-6d73-80f9-9f43-c934633375d2": [
+    {
+      "id": "a29f3a66-c8be-4cb7-806b-b755073c0d0c",
+      "similarity": 0.4880209989476785
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.47198825828204005
+    }
+  ],
+  "369cbae9-6d73-805d-9044-e52a71bae771": [
+    {
+      "id": "369cbae9-6d73-8129-a466-ca2ff57ec32d",
+      "similarity": 0.1999501401200129
+    },
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.175972096620281
+    }
+  ],
+  "369cbae9-6d73-8129-a466-ca2ff57ec32d": [
+    {
+      "id": "369cbae9-6d73-8153-8bb4-db10782a7860",
+      "similarity": 0.7441824882235328
+    },
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.6343362139883308
+    }
+  ],
+  "369cbae9-6d73-8153-8bb4-db10782a7860": [
+    {
+      "id": "369cbae9-6d73-8129-a466-ca2ff57ec32d",
+      "similarity": 0.7441824882235328
+    },
+    {
+      "id": "369cbae9-6d73-81ed-b69d-c2939ffc90f7",
+      "similarity": 0.5650495269323782
+    }
+  ],
+  "369cbae9-6d73-8189-9fa5-d47181631f97": [
+    {
+      "id": "369cbae9-6d73-81af-8b7d-db193a9f928c",
+      "similarity": 0.6842952125305539
+    },
+    {
+      "id": "3af98b36-fcc5-4720-ba8a-ee0eb082c978",
+      "similarity": 0.411373625071299
+    }
+  ],
+  "369cbae9-6d73-81af-8b7d-db193a9f928c": [
+    {
+      "id": "369cbae9-6d73-8189-9fa5-d47181631f97",
+      "similarity": 0.6842952125305539
+    },
+    {
+      "id": "a031cdde-42d5-4c39-9ee9-d87df9a89387",
+      "similarity": 0.41172911764556885
+    }
+  ],
+  "369cbae9-6d73-81bb-b44f-df88e8d14d4e": [
+    {
+      "id": "369cbae9-6d73-81af-8b7d-db193a9f928c",
+      "similarity": 0.27436599132909056
+    },
+    {
+      "id": "369cbae9-6d73-8189-9fa5-d47181631f97",
+      "similarity": 0.24751572366559835
+    }
+  ],
+  "369cbae9-6d73-81cb-bf3a-ea8153b7fba7": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.7156051725783935
+    },
+    {
+      "id": "369cbae9-6d73-81ed-b69d-c2939ffc90f7",
+      "similarity": 0.7106639076276675
+    }
+  ],
+  "369cbae9-6d73-81d5-90f4-c8f732e08846": [
+    {
+      "id": "402dae11-1d10-4f5d-a6df-123caf48f843",
+      "similarity": 0.39575624355226924
+    },
+    {
+      "id": "644dcbce-ac94-497b-92f5-c6da386152f9",
+      "similarity": 0.31658222407200054
+    }
+  ],
+  "369cbae9-6d73-81ed-b69d-c2939ffc90f7": [
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.7106639076276675
+    },
+    {
+      "id": "67d0fff5-2293-43e2-8158-653cd48742b7",
+      "similarity": 0.6153668475608336
+    }
+  ],
+  "3af98b36-fcc5-4720-ba8a-ee0eb082c978": [
+    {
+      "id": "8cab9c31-ccb8-4075-9e20-8af69176f8c3",
+      "similarity": 0.5184228086026859
+    },
+    {
+      "id": "369cbae9-6d73-8189-9fa5-d47181631f97",
+      "similarity": 0.411373625071299
+    }
+  ],
+  "402dae11-1d10-4f5d-a6df-123caf48f843": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.48238119275206487
+    },
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.44461553379016383
+    }
+  ],
+  "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8": [
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.6745357521853903
+    },
+    {
+      "id": "a29f3a66-c8be-4cb7-806b-b755073c0d0c",
+      "similarity": 0.5650757848386581
+    }
+  ],
+  "644dcbce-ac94-497b-92f5-c6da386152f9": [
+    {
+      "id": "10df5f20-982c-4e2a-9a7d-cb42180a1a43",
+      "similarity": 0.44984658199766075
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.4095967868038874
+    }
+  ],
+  "67d0fff5-2293-43e2-8158-653cd48742b7": [
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.6434450767955974
+    },
+    {
+      "id": "369cbae9-6d73-81ed-b69d-c2939ffc90f7",
+      "similarity": 0.6153668475608336
+    }
+  ],
+  "75c23e5d-03b4-4bea-8fb4-8acb432df1bb": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.49471474005702837
+    },
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.4649950016709153
+    }
+  ],
+  "7e5b4f8e-0d96-4bc0-a9e1-932e9049838d": [
+    {
+      "id": "67d0fff5-2293-43e2-8158-653cd48742b7",
+      "similarity": 0.35306440611151013
+    },
+    {
+      "id": "1c2d63a1-28d1-495e-99d7-54561a4743aa",
+      "similarity": 0.3131429779910138
+    }
+  ],
+  "8b73294e-a1f8-4576-bd2b-0a4644c52798": [
+    {
+      "id": "20ccbae9-6d73-809c-ade1-e599d8909e14",
+      "similarity": 0.26335535974180746
+    },
+    {
+      "id": "369cbae9-6d73-8129-a466-ca2ff57ec32d",
+      "similarity": 0.2537240669055255
+    }
+  ],
+  "8cab9c31-ccb8-4075-9e20-8af69176f8c3": [
+    {
+      "id": "a29f3a66-c8be-4cb7-806b-b755073c0d0c",
+      "similarity": 0.5568306792839237
+    },
+    {
+      "id": "3af98b36-fcc5-4720-ba8a-ee0eb082c978",
+      "similarity": 0.5184228086026859
+    }
+  ],
+  "a031cdde-42d5-4c39-9ee9-d87df9a89387": [
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.41615751424120645
+    },
+    {
+      "id": "369cbae9-6d73-81af-8b7d-db193a9f928c",
+      "similarity": 0.41172911764556885
+    }
+  ],
+  "a29f3a66-c8be-4cb7-806b-b755073c0d0c": [
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.5687792862286652
+    },
+    {
+      "id": "59313d2c-e7fa-4e0d-a24d-32cb9eec0be8",
+      "similarity": 0.5650757848386581
+    }
+  ],
+  "bee7e69f-4312-4888-924e-e10f22998a26": [
+    {
+      "id": "368cbae9-6d73-80f9-9f43-c934633375d2",
+      "similarity": 0.39215669207722703
+    },
+    {
+      "id": "fdb4c504-f5db-4918-b1fc-8e1b6a3af1ad",
+      "similarity": 0.3726050366645623
+    }
+  ],
+  "c9d1bb41-9c57-4ec9-8bff-6734a4675bea": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.5104853970064271
+    },
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.5065097651147303
+    }
+  ],
+  "cd89d2a9-01c2-4323-8a9b-efdd6fcdd5c7": [
+    {
+      "id": "75c23e5d-03b4-4bea-8fb4-8acb432df1bb",
+      "similarity": 0.4592787928268987
+    },
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.41781563508303865
+    }
+  ],
+  "fc19b730-4d51-456c-b5c7-8b2f9adc530d": [
+    {
+      "id": "369cbae9-6d73-81cb-bf3a-ea8153b7fba7",
+      "similarity": 0.7156051725783935
+    },
+    {
+      "id": "32bcbae9-6d73-80f7-a0c0-e74b9b75e726",
+      "similarity": 0.6915448121619799
+    }
+  ],
+  "fdb4c504-f5db-4918-b1fc-8e1b6a3af1ad": [
+    {
+      "id": "fc19b730-4d51-456c-b5c7-8b2f9adc530d",
+      "similarity": 0.3857438114003678
+    },
+    {
+      "id": "67d0fff5-2293-43e2-8158-653cd48742b7",
+      "similarity": 0.3819758076942307
+    }
+  ]
+}

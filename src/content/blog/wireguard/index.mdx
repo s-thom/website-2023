@@ -1,0 +1,178 @@
+---
+title: "Using WireGuard on a Raspberry Pi"
+slug: "wireguard"
+status: "listed"
+published: "2019-11-22"
+edited: "2020-02-15"
+created: "2026-05-23T07:27:00.000Z"
+tags: ["old-website"]
+theme: null
+themeColor: "#88171A"
+coverSource: null
+stickers: null
+notionId: "369cbae9-6d73-8189-9fa5-d47181631f97"
+notionLastEdited: "2026-05-23T08:18:00.000Z"
+---
+
+<Callout icon="🕰️" color="gray_background">
+  This is an older post, which I’ve added back to this site as a bit of a throwback.
+</Callout>
+
+_Edit: This post covers setting up and configuring an interface manually. If you want to semi-automate the addition of new peers, then_ [_there’s a post for that too_](/blog/wg_config)_._
+
+Over the past week I’ve been setting up a Raspberry Pi, and one of the things I wanted to do with it is set up a LAN network so friends and I can play games together without relying on company-hosted solutions. I already use a VPN service that uses [WireGuard](https://www.wireguard.com/), so it seemed a natural place to start.
+
+I’m not going to lie, it took me a while to set up, but that was mostly me making little mistakes. If you’re going to set something up, stop often and test what you’ve done. Don’t do what I did and go through the entire process, then realise you missed something. I’ve split this post into (hopefully) digestable sections, and have included commands to ensure you’ve completed each step.
+
+## Setting up a WireGuard network
+
+For the sake of example, I’m going to assume the server machine is reachable at `192.168.0.2`, and that we want to create a network `10.100.100.0/24`. I’m going to assume some Debian-based distribution, as it’s probably the most common.
+
+### Install WireGuard
+
+Instructions to install WireGuard on all of its platforms are [available on the WireGuard website](https://www.wireguard.com/install/). Most of the time you’ll be able to use your system package manager.
+
+As I was doing this on a Raspberry Pi (running Raspbian), I needed to install some more before following the Debian instructions.
+
+```bash
+sudo apt-get update
+sudo apt-get install raspberrypi-kernel-headers libelf-dev libmnl-dev build-essential git dirmngr
+```
+
+Once the install has completed, reboot.
+
+To check that WireGuard is installed:
+
+```bash
+which wg
+which wg-quick
+```
+
+### Generating keys
+
+```bash
+wg genkey | tee private_key | wg pubkey > public_key
+```
+
+If you haven’t seen `tee` before, it writes STDIN to the file (in this case private_key) _and_ also sends it to STDOUT, allowing it to go to the public key generator.
+
+You will want to generate (at least) two key pairs. One for the server, and one for each client that will connect.
+
+To check the keys were generated, well, look at the files. You should have some nice random Base64 strings.
+
+### Configurations
+
+WireGuard configuration files go into `/etc/wireguard/`, and should only be read/write by `root`. Since the name of the file is used for the network interface later, the name should be less than 15 characters. In this example I’ll call the first interface `wg0`, as it’s consistent with convention and it’s pretty common in other tutorials online.
+
+#### Server
+
+This file ends up on the server in `/etc/wireguard/`. It defines a network interface, as well as any peers that will be allowed to connect to it.
+
+```toml
+# /etc/wireguard/wg0.conf
+
+[Interface]
+# This interface will be at `10.100.100.1` on this network,
+# and the network will be from `10.100.100.0` to `10.100.100.255` (a /24 in CIDR notation)
+Address= 10.100.100.1/24
+# Optional, DNS
+# If you're doing what I do and run this on a Raspberry Pi with a PiHole, set this to the address of the interface
+# Otherwise choose your favourite DNS server
+DNS= 10.100.100.1
+# This should be one of the keys you generated earlier
+PrivateKey= <server-private-key>
+# PostUp and PostDown are run after the tunnel goes up and down, respectively
+# %i is replaced with the name of the WireGuard interface when run
+# Each is in three parts:
+# 1. Allow traffic into the interface
+# 2. Allow traffic out of the interface
+# 3. Route traffic through `eth0` (in this case)
+# `eth0` should be replaced with whichever interface is internet-facing
+PostUp= iptables -A FORWARD -i %i -j ACCEPT; iptables -A FORWARD -o %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+PostDown= iptables -D FORWARD -i %i -j ACCEPT; iptables -D FORWARD -o %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+```
+
+If you want to test this stage, try running `sudo wg-quick up wg0`. It’ll output some things, and now the interface is running. Run `sudo wg` to see an overview of the interfaces currently running. `sudo wg-quick down wg0` to take the interface down. Now that you have an interface, you’ll need to allow users to connect. Add the following to the end of `wg0.conf`:
+
+```toml
+[Peer]
+# Important: this is the peer's public key, not private. The server never sees the private key. It's private
+PublicKey= <peer-public-key>
+# The IP the peer will be given when it connects. /32 means that is can only claim this address
+# It will still be able to reach everything, this is just defining what the peer is
+AllowedIPs= 10.100.100.10/32
+```
+
+You can specify more peers by adding more `[Peer]` sections to the file.
+
+Try running `sudo wg-quick up wg0` now, and see that the peer section shows in the output.
+
+#### Peer
+
+This configuration will end up on the peering machine in its `/etc/wireguard` folder.
+
+```toml
+[Interface]
+# This should match the AllowedIPs section in the server's peer section
+Address= 10.100.100.10/32
+PrivateKey= <peer-private-key>
+
+[Peer]
+PublicKey= <server-public-key>
+# Address of the server on our local network
+# Of course, this could be any address that refers to the server
+# Wireguard runs on port 51820 by default
+Endpoint= 192.168.0.2:51820
+# The IP range that the peer can access through the tunnel
+# Set to 0.0.0.0/0 for all IPv4 traffic, and ::/0 for all IPv6
+# This is comma separated, so multiple ranges can be added
+AllowedIPs= 10.100.100.0/24
+
+PersistentKeepalive=25
+```
+
+### Running WireGuard
+
+`wg-quick` is the easiest way of setting up and starting the interfaces. As mentioned before, `sudo wg-quick up wg0` will bring up the interface. Once you’ve started the interface on the server, connect to it from the peer. You should now be able to ping from the peer to `10.100.100.1`, and from the server to `10.100.100.10`.
+
+A note for Windows users. Windows Firewall blocks incoming ICMP packets on untrusted networks by default. You will need to go into the firewall, and add an incoming rule to allow the ICMP protocol through.
+
+### Start on boot
+
+`wg-quick` can also be used as a service, which makes this so much easier.
+
+```bash
+sudo systemcyl enable wg-quick@wg0
+```
+
+## Connecting to an upstream WireGuard VPN
+
+Since my home network is behind NAT (and CGNAT from my ISP), I need a way to connect to my WireGuard network from the general internet. As mentioned earlier, I already use a VPN service that provides WireGuard connectivity, and allows limited port-forwarding. While I can’t choose the port numbers, I can select which device to forward the packets to. In this example, let’s say the port that is forwarded is `1234`.
+
+It is worth noting that on userspace implementations of WireGuard (e.g. Windows, Android without root) can only have one connection at a time, so running multiple interfaces should be done on a Linux server.
+
+The first step is to change the port number the interface is running on. This involves changing the peers too.
+
+```toml
+# /etc/wireguard/wg0.conf
+
+[Interface]
+ListenPort=1234
+```
+
+```toml
+# peer.conf
+
+[Peer]
+Endpoint= 192.168.0.2:1234
+```
+
+Then take the `.conf` file your provider would have given you and move it into `/etc/wireguard` on the server. There is one final change to make to the server’s interface configuration. In the `PostUp` and `PostDown` rules the interface being used is `eth0`, or whatever is internet-facing. This must change to the upstream VPN interface.
+
+In order for a peer to make use of this, change its own `AllowedIPs` to `0.0.0.0/0`. Anything that can’t be routed directly by the server will be sent through the upstream VPN.
+
+Bring up both interfaces, and test it out.
+
+## The end
+
+By the end you should have two interfaces on the server: one for the upstream VPN, and the other for your new network. Your network in masqueraded through the upstream interface for anything that can’t be reached directly by the server.

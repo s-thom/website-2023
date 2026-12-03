@@ -1,0 +1,14 @@
+{
+  "67be609f-5eed-46d5-9748-af88c7780c74": {
+    "key": "https://i.redd.it/ol3jikdym2251.jpg",
+    "file": "67be609f-5eed-46d5-9748-af88c7780c74.jpg"
+  },
+  "71d5096a-f6be-4f25-b44a-c88ae6eddf5c": {
+    "key": "https://prod-files-secure.s3.us-west-2.amazonaws.com/e0a1d437-085c-4280-8d31-2918df11590b/e2dad691-e2af-42f3-8ad4-8ad6d0eb6def/Untitled.png",
+    "file": "71d5096a-f6be-4f25-b44a-c88ae6eddf5c.png"
+  },
+  "cover": {
+    "key": "https://github.com/s-thom/linkdrop/raw/main/.github/media/hero.png",
+    "file": "cover.png"
+  }
+}

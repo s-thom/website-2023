@@ -1,0 +1,15 @@
+{
+  "headings": {
+    "20b63f0b-2657-48e2-bc7b-0719c3a2f2c5": "robotstxt",
+    "689823e5-bd86-4f6c-903f-f3c82179c552": "dark-visitors",
+    "8e15c38c-5931-4f54-94e0-bf4a163de255": "cloudflares-bot-categories",
+    "0e9caa5c-7312-444a-b80a-a045f1c60447": "automation",
+    "204cbae9-6d73-80cb-b712-fc1478af5eaf": "blocking-bots-that-disobey",
+    "201cbae9-6d73-80e8-89cb-eaeb44cea60d": "messing-with-the-worst-offenders",
+    "202cbae9-6d73-8053-8201-c3ab98e322cc": "creating-new-versions-all-pages",
+    "202cbae9-6d73-80af-acb2-eba0755fa0d9": "mixing-up-the-text",
+    "916b3d52-a04d-430a-87cf-5c9db432410b": "ensuring-these-pages-dont-affect-legitimate-uses",
+    "202cbae9-6d73-80d8-a91c-cb6c04fc841e": "what-im-not-doing"
+  },
+  "targets": []
+}

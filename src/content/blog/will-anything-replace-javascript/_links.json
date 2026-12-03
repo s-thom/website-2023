@@ -1,0 +1,15 @@
+{
+  "headings": {
+    "321878f8-f8ad-4959-85dd-d22fc83a11b4": "present-day",
+    "ca3d086c-4a5d-4c3d-9451-ef426a9c03f0": "typescript",
+    "9c7a9875-a665-4459-a064-9e40ddef07f5": "type-annotations-proposal",
+    "b2d63cac-9cc5-4800-9bc0-7b8b529076f7": "dart",
+    "d317ce87-7899-434d-b78c-ef6fa4c27324": "wasm",
+    "da92eff0-e822-45f8-be74-3ab7d1dfc66e": "the-future",
+    "a0d37b91-cac6-4593-9891-01f875adc66d": "javascript-continues-to-evolve",
+    "1233d65a-6674-43e5-9147-0d2724e3bdf7": "crafting-a-theoretical-javascript-killer",
+    "3e454c50-18c9-4c4d-82b2-0b8bd9f4caf5": "the-nuclear-option",
+    "d90ac44e-9d11-4ca1-8c11-fa38a722b109": "whats-next"
+  },
+  "targets": []
+}

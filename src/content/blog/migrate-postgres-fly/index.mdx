@@ -1,0 +1,115 @@
+---
+title: "Migrating to the latest Postgres version on Fly.io"
+slug: "migrate-postgres-fly"
+status: "listed"
+published: "2025-06-08"
+edited: null
+created: "2025-06-07T09:08:00.000Z"
+tags: ["postgres","fly"]
+theme: null
+themeColor: "#326790"
+coverSource: null
+stickers: null
+notionId: "20bcbae9-6d73-80ab-9dee-ecf0cbb96f08"
+notionLastEdited: "2026-03-28T05:22:00.000Z"
+cover: "./cover.png"
+---
+
+I’ve been hosting tiny apps on [Fly.io](http://fly.io/) for a while now, in part due to their decent support for running Postgres-backed applications. This is not true managed Postgres, and all administration still needs to be handled by you. One of those tasks is updating the version of Postgres being used, which includes feature and security patches.
+
+<Callout icon="🎈" color="gray_background">
+  Fly is now offering their own fully-managed Postgres solution. This post focuses only on the unmanaged Postgres, which Fly has marked as deprecated. It’s unlikely there will be improvements as they focus on their managed service.
+</Callout>
+
+## Upgrading minor releases
+
+Upgrading minor releases of Postgres (e.g. 17.3 → 17.4) is as simple as running a single command:
+
+```shell
+# Updates minor releases only
+# Only works if using the postgres-flex images
+fly image update -a <database-app-name>
+```
+
+This finds the image you’re running, checks to see if there’s a new version available, and does a new deployment using that new image.
+
+If you’re unsure whether your database’s app is using the postgres-flex images, run `fly image show -a <database-app-name>`. If you are not, then you’ll need to follow the same process as upgrading a major release.
+
+## Upgrading major releases
+
+Upgrading between major releases (e.g. 16.x → 17.x) is more difficult, and Fly does not provide a comprehensive upgrade path. In fact, they recommend doing it yourself:
+
+> Upgrading Postgres across major versions is more complicated, and right now the way to do this is to provision a new cluster and restore a backup of your database data into it.
+>
+> \- [Fly.io documentation](https://fly.io/docs/postgres/managing/upgrades/)
+
+That’s what the rest of this post is: the steps I took to do it myself. Before we get started, I want to acknowledge some points here.
+
+- I am not documenting backup and restoration practices. Fly provides basic snapshotting, but if you’re running production-grade applications you need to have a backup system.
+  - If you haven’t tested your backup/restore process, you don’t have a backup/restore process.
+- This method does not prevent data from being written to your old database during the migration process. Unless you take you application offline, you will need to accept the risk of inconsistent data.
+- There will be a small period of downtime when switching over databases.
+- I only run small personal applications, so my livelihood isn’t on the line if this process goes wrong for me. As such, I haven’t written about any safety guards here because I didn’t need them for my own projects.
+
+### Creating the new database app
+
+Throughout this post we’ll be using [flyctl](https://fly.io/docs/flyctl/), Fly’s custom CLI for interacting with their system, so [make sure you have it installed](https://fly.io/docs/flyctl/install/).
+
+The first step is to create a new app for the database. Configuration from previous database apps will not be copied over, so if you have made customisations you will need to make them again. Not every option has been filled out in this example command, so you will need to select some options in the interactive prompt.
+
+```shell
+fly postgres create -n <new-database-appp> -o <organisation> --image-ref <docker-image>
+```
+
+The latest Docker images for postgres-flex can be [found on Docker Hub](https://hub.docker.com/r/flyio/postgres-flex/tags).
+
+#### Importing the old database content
+
+This is the time to be careful as your app will still be running, and new data might be inserted into your old database during the migration. If possible, take your entire app offline during this time to prevent inconsistencies. If that’s not possible, you will need to set up a different system to record any transactions made during the migration, replay them, and bring the new database up to speed.
+
+The `fly postgres import` command connects to both the old and the new database in order to copy everything over. In order to connect to the old database we need to have the connection URL for it. The easiest way to do this is by using the URL attached to our application.
+
+```shell
+fly ssh console -a <app-name> -C 'sh -c "env | grep DATABASE_URL="'
+```
+
+It’s worth making note of this connection URL, in case this migration process fails and needs to be reversed.
+
+With that, we can run the import command. This will spin up a temporary server to handle the migration, which will be deleted at the end. This process can take a lot of time, depending on how much data is in your database.
+
+```shell
+fly postgres import <old-connection-url> -a <new-database-app>
+```
+
+As a sanity check, connect to the new database using your tool of choice and ensure that nothing looks out of place.
+
+### Connecting your apps to the new database
+
+The actual applications are still connected to the old database, so we need to change that. The `fly postgres detach` and `fly postgres attach` commands should be all that’s required, but I’ve had some issues with them (especially when schema objects were created by the users created by the `attach` command.
+
+The method that has worked for me is to unset the old `DATABASE_URL` secrets manually and re-run the attach command to get a new connection URL.
+
+```shell
+fly secrets unset DATABASE_URL -a <app-name> --stage
+fly postgres attach <new-database-appp> -a <app-name>
+```
+
+This doesn’t actually cause a deployment of your app, but that might just save you. The connection URL set by the `fly postgres attach` command uses a [flycast](https://fly.io/docs/networking/flycast/) address, which caused connection issues when I was migrating my apps. Flycast would still be useful for an organisation with apps running in diffferent regions, but if you don’t have special routing requirements then it should be safe to switch the `.flycast` address to `.internal`. Just copy the connection URL printed by the `fly postgres attach` command and replace the domain.
+
+```shell
+fly secrets set DATABASE_URL=<replaced-connection-url> -a <app-name>
+```
+
+As this is not using `--stage`, this command will trigger a new deployment of your app. Once this completes, you app will be using the new database server. You can confirm the connection string is correct by reading the environment variables like we did at the beginning.
+
+If something goes wrong, you can always set the environment variable back to its original value, which you should have from importing the old database content.
+
+### Cleaning up
+
+Once you’ve confirmed the app is working and that you won’t need to roll back to the original database, clean it up by deleting the app.
+
+```shell
+fly app destroy <old-database-app>
+```
+
+And that’s it! It’s still a lot and there’s a serious lack of safety guards, but with these steps I was able to migrate some small personal projects in only a few minutes.

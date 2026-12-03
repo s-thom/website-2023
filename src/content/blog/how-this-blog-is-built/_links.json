@@ -1,0 +1,24 @@
+{
+  "headings": {
+    "c0104da1-f664-43b2-a5ea-c7de50452039": "general-information",
+    "f61e0e11-db73-4f9c-9bee-3284d18783c4": "the-stack",
+    "17f49a78-1f87-4120-aebe-04254e590799": "works-without-javascript",
+    "5e20e1a1-4403-414c-a6f9-e49be1a0848c": "but-still-has-javascript",
+    "4e3c376e-e5e9-46f8-96fd-5a5cdf9c54fb": "notion",
+    "bf3ecf87-ae48-406c-b3e5-26cf435b9970": "loader",
+    "c4adc285-cf9a-4a57-a189-84dd03bb75fb": "customisations",
+    "b16700a2-8477-411d-bbf5-9c3696dc3f02": "code-block-overrides",
+    "5a7a592d-282a-40db-920e-d7ea6869a742": "images",
+    "aa7fe2aa-5029-4d06-9987-464e3ef8b3c2": "syntax-highlighting",
+    "15ccbae9-6d73-80a3-8e52-cdf68677ca04": "themes",
+    "15ccbae9-6d73-8061-be8b-d919d959cfde": "baldurs-gate-3",
+    "15ccbae9-6d73-80f8-b81a-f1986c783d2c": "minecraft",
+    "12258765-98d8-43d1-9ef4-5a28c1a584c9": "the-emoji-sticker-system",
+    "0f1b1106-bb26-484c-971e-fa13a8a75fd6": "the-future"
+  },
+  "targets": [
+    "67d0fff5-2293-43e2-8158-653cd48742b7",
+    "a2502022-a142-416e-ad69-be3dc5cc4fed",
+    "c9d1bb41-9c57-4ec9-8bff-6734a4675bea"
+  ]
+}

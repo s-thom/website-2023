@@ -1,0 +1,11 @@
+{
+  "headings": {
+    "d99b32b0-a108-43be-a11b-a35194db299a": "static-sites",
+    "c90d528d-cffe-48a5-a089-fd76bd88123a": "web-apps-with-backends",
+    "1c8c3a03-2013-4935-8bc5-f4ed3bcb5202": "domains-and-dns",
+    "3becacc1-aa0d-4c8e-9cd5-02b6768ef486": "things-i-didnt-write"
+  },
+  "targets": [
+    "67d0fff5-2293-43e2-8158-653cd48742b7"
+  ]
+}
