@@ -36,6 +36,7 @@ function BigBox({ children }: React.PropsWithChildren) {
         left: (OG_IMAGE_WIDTH - OG_SAFE_WIDTH) / 2,
         width: OG_SAFE_WIDTH,
         height: OG_SAFE_HEIGHT,
+        boxSizing: "border-box",
         padding: BIG_BOX_PADDING_AMOUNT,
         borderWidth: 3,
         borderColor: "#ffffff",
@@ -64,7 +65,16 @@ async function SiteContent() {
         height={128}
         style={{ borderRadius: "50%", marginBottom: "32px" }}
       />
-      <h1 style={{ fontSize: "56px", margin: "16px", lineHeight: "56px" }}>
+      <h1
+        style={{
+          fontFamily: "Parclo Serif Ultra",
+          fontStyle: "italic",
+          fontWeight: 900,
+          fontSize: "72px",
+          margin: "16px",
+          lineHeight: "72px",
+        }}
+      >
         Stuart Thomson
       </h1>
       <p style={{ fontSize: "32px", margin: "8px", lineHeight: "32px" }}>
@@ -104,9 +114,27 @@ async function PageContent(title: string) {
             height={76}
             style={{ borderRadius: "50%", marginRight: "32px" }}
           />
-          <h1 style={{ fontSize: "48px", margin: 0 }}>Stuart Thomson</h1>
+          <h1
+            style={{
+              fontFamily: "Parclo Serif Ultra",
+              fontStyle: "italic",
+              fontWeight: 900,
+              fontSize: "56px",
+              margin: 0,
+            }}
+          >
+            Stuart Thomson
+          </h1>
         </div>
-        <h2 style={{ fontSize: "64px", alignSelf: "flex-end", margin: 16 }}>
+        <h2
+          style={{
+            fontWeight: 700,
+            fontSize: "64px",
+            lineHeight: 1.1,
+            alignSelf: "flex-end",
+            margin: 16,
+          }}
+        >
           {title}
         </h2>
       </div>
@@ -212,7 +240,8 @@ export async function buildOgImageJsx(options: GenerateOgImageOptions) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "Roboto",
+        fontFamily: "Parclo Serif",
+        fontWeight: 400,
       }}
     >
       {await Background(options.backgroundImage)}

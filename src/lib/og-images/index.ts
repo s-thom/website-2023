@@ -1,11 +1,34 @@
 import { renderAsync } from "@resvg/resvg-js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import satori from "satori";
+import satori, { type Font } from "satori";
 import { buildOgImageJsx } from "./components.tsx";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./constants";
 
-let robotoPromise: Promise<Buffer> | undefined;
+const FONT_DIR = "src/resources/fonts/ParcloSerif";
+
+let fontsPromise: Promise<Font[]> | undefined;
+function loadFonts(): Promise<Font[]> {
+  const load = async (
+    file: string,
+    name: string,
+    weight: Font["weight"],
+    style: Font["style"],
+  ): Promise<Font> => ({
+    name,
+    data: await readFile(join(process.cwd(), FONT_DIR, file)),
+    weight,
+    style,
+  });
+
+  fontsPromise ??= Promise.all([
+    load("ParcloSerif-Regular.woff", "Parclo Serif", 400, "normal"),
+    load("ParcloSerif-Bold.woff", "Parclo Serif", 700, "normal"),
+    // Satori caps weights at 900, so Ultra (975) needs its own family
+    load("ParcloSerif-UltraItalic.woff", "Parclo Serif Ultra", 900, "italic"),
+  ]);
+  return fontsPromise;
+}
 
 export interface GenerateOgImageOptions {
   layout: "site" | "page" | "blog";
@@ -32,22 +55,8 @@ export function getOgImageInfo(id: string, site: URL | undefined): OgImageInfo {
 export async function generateOgImage(
   options: GenerateOgImageOptions,
 ): Promise<Buffer> {
-  robotoPromise ??= readFile(
-    join(
-      process.cwd(),
-      "node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff",
-    ),
-  );
-
   const svg = await satori(await buildOgImageJsx(options), {
-    fonts: [
-      {
-        name: "Roboto",
-        data: await robotoPromise,
-        weight: 400,
-        style: "normal",
-      },
-    ],
+    fonts: await loadFonts(),
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
   });
