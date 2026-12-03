@@ -1,0 +1,14 @@
+---
+export interface Props {
+  href: string;
+  name: string;
+}
+
+const { href, name } = Astro.props;
+---
+
+<p class="file-link">
+  <a href={href} download={name}>
+    {name}
+  </a>
+</p>

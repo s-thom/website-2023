@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import pMemoize from "p-memoize";
 import type { JSX } from "react/jsx-runtime";
+import sharp from "sharp";
 import type { GenerateOgImageOptions } from ".";
 import {
   OG_IMAGE_HEIGHT,
@@ -14,13 +14,14 @@ const BIG_BOX_PADDING_AMOUNT = 50;
 
 const ADD_DEBUG_BOXES: boolean = false;
 
-const getProfileImageUrl = pMemoize(
-  async () =>
-    `data:image/jpeg;base64,${await readFile(
-      join(process.cwd(), "src/resources/profile-2023.jpg"),
-      { encoding: "base64" },
-    )}`,
-);
+let profileImageUrl: Promise<string> | undefined;
+function getProfileImageUrl(): Promise<string> {
+  profileImageUrl ??= readFile(
+    join(process.cwd(), "src/resources/profile-2023.jpg"),
+    { encoding: "base64" },
+  ).then((data) => `data:image/jpeg;base64,${data}`);
+  return profileImageUrl;
+}
 
 function toChildren(...children: JSX.Element[]) {
   return children.filter(Boolean).flatMap((c) => c);
@@ -129,9 +130,11 @@ async function Background(
     );
   }
 
-  const backgroundImageUrl = `data:${
-    backgroundImage.mimeType
-  };base64,${await readFile(backgroundImage.filePath, { encoding: "base64" })}`;
+  const jpeg = await sharp(backgroundImage)
+    .resize({ width: OG_IMAGE_WIDTH, withoutEnlargement: true })
+    .jpeg()
+    .toBuffer();
+  const backgroundImageUrl = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
 
   return toChildren(
     <img

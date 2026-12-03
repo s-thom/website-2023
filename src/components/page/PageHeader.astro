@@ -1,0 +1,74 @@
+---
+import { markdownToHtml } from "satteri";
+
+export interface Props {
+  title: string;
+  coverSource?: string | null;
+  published?: string | null;
+  edited?: string | null;
+  readingMinutes?: number;
+}
+
+const { title, coverSource, published, edited, readingMinutes } = Astro.props;
+
+const coverSourceHtml = coverSource
+  ? markdownToHtml(coverSource)
+      .html.trim()
+      .replace(/^<p>([\s\S]*)<\/p>$/, "$1")
+  : undefined;
+
+function formatDate(date: string): string {
+  return new Date(date).toLocaleString("en-NZ", {
+    timeZone: "Pacific/Auckland",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+---
+
+<div class="page-header">
+  <h1 class="page-title">{title}</h1>
+  <div class="summary-info">
+    {readingMinutes !== undefined && (
+      <div class="read-time">
+        <span class="info-key">Estimated reading time:</span>{" "}
+        <span class="info-value">{readingMinutes} minutes</span>
+      </div>
+    )}
+    {coverSourceHtml && (
+      <div class="cover-source">
+        <span class="info-key">Cover image source:</span>{" "}
+        <span class="info-value" set:html={coverSourceHtml} />
+      </div>
+    )}
+    {published && (
+      <div class="date-info">
+        <span class="info-key">Published:</span>{" "}
+        <span class="info-value">{formatDate(published)}</span>
+      </div>
+    )}
+    {edited && (
+      <div class="date-info">
+        <span class="info-key">Edited:</span>{" "}
+        <span class="info-value">{formatDate(edited)}</span>
+      </div>
+    )}
+  </div>
+</div>
+
+<style>
+  .page-title {
+    word-break: break-word;
+    font-weight: 700;
+  }
+
+  .info-key,
+  .info-value {
+    font-weight: 400;
+  }
+
+  .info-value {
+    font-style: italic;
+  }
+</style>

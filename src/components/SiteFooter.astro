@@ -1,7 +1,8 @@
 ---
 import Goose from "./Goose.astro";
-import LocalImage from "./Images/LocalImage.astro";
-import AboutLinks from "./notion/overrides/code-blocks/AboutLinks.astro";
+import profilePhoto from "../resources/profile-2023.jpg";
+import Picture from "./Picture.astro";
+import AboutLinks from "./content/overrides/AboutLinks.astro";
 import ShaderBackdrop from "./site/ShaderBackdrop.astro";
 
 const THE_YEAR_I_LAST_UPDATED_THIS_FILE = 2026;
@@ -24,9 +25,8 @@ const { id, shader = "rainbow-bg" } = Astro.props;
 
   <div class="line">
     <div class="self">
-      <LocalImage
-        id="profile2023"
-        resourcePath="profile-2023.jpg"
+      <Picture
+        src={profilePhoto}
         class="profile-photo"
         alt="Stuart Thomson"
         widths={[96]}

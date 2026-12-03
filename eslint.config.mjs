@@ -81,6 +81,18 @@ export default defineConfig(
         },
       ],
 
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "astro:assets",
+              importNames: ["Picture"],
+              message: "Use src/components/Picture.astro instead.",
+            },
+          ],
+        },
+      ],
       "no-restricted-syntax": [
         "error",
         {
@@ -99,6 +111,18 @@ export default defineConfig(
             "`with` is disallowed in strict mode because it makes code impossible to predict and optimize.",
         },
       ],
+    },
+  },
+  {
+    files: ["scripts/**"],
+    rules: {
+      "no-console": "off",
+    },
+  },
+  {
+    files: ["**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-floating-promises": "off",
     },
   },
 );

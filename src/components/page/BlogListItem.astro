@@ -1,0 +1,66 @@
+---
+import { getPageColorAngle } from "../../lib/content/colors";
+import { entryRoute, type PageEntry } from "../../lib/content/collections";
+import Backdrop from "./Backdrop.astro";
+
+export interface Props {
+  entry: PageEntry;
+  showTitle?: boolean;
+}
+
+const { entry, showTitle } = Astro.props;
+
+const angle = getPageColorAngle(entry.data.notionId, entry.data.themeColor);
+---
+
+<a
+  href={entryRoute(entry)}
+  class="page-item big-box-border big-corners recalc-background-color"
+  style={{
+    "--color-dynamic-angle": `${angle}deg`,
+  }}
+>
+  <div class="backdrop-container">
+    <Backdrop
+      id={entry.data.notionId}
+      cover={entry.data.cover}
+      widths={[360]}
+      densities={[1]}
+      sizes="100vw"
+      noIntrinsicWidth
+      shouldBlur
+    />
+  </div>
+  <div class="info flow small-box">
+    <slot name="info-top" />
+    {showTitle && <h3 class="title">{entry.data.title}</h3>}
+  </div>
+</a>
+
+<style>
+  .page-item {
+    position: relative;
+    display: block;
+    min-height: 50px;
+    height: 100%;
+    overflow: hidden;
+    transition: scale 0.1s ease-out;
+
+    &:hover,
+    &:focus-within {
+      scale: 1.01;
+    }
+  }
+
+  .info {
+    height: 100%;
+    padding: var(--big-box-spacing-small);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--color-text-header);
+    word-break: break-word;
+    font-weight: 700;
+  }
+</style>

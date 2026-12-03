@@ -1,5 +1,6 @@
 ---
-import LocalImage from "./Images/LocalImage.astro";
+import gooseImage from "../resources/goose.png";
+import Picture from "./Picture.astro";
 ---
 
 <div class="goose-container">
@@ -9,9 +10,8 @@ import LocalImage from "./Images/LocalImage.astro";
     aria-label="Goose"
     data-umami-event="goose"
   >
-    <LocalImage
-      id="footer-goose"
-      resourcePath="goose.png"
+    <Picture
+      src={gooseImage}
       class="goose-image"
       alt="Goose"
       widths={[48]}

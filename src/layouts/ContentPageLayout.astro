@@ -1,0 +1,123 @@
+---
+import type { MarkdownHeading } from "astro";
+import DevOnly from "../components/DevOnly.astro";
+import SkipLinks from "../components/SkipLinks.astro";
+import Backdrop from "../components/page/Backdrop.astro";
+import PageHeader from "../components/page/PageHeader.astro";
+import TableOfContents from "../components/page/TableOfContents.astro";
+import type { PageEntry } from "../lib/content/collections";
+import { getPageColorAngle } from "../lib/content/colors";
+import { estimateReadingTime } from "../lib/content/readingTime";
+import type { LinkInfo } from "../lib/site/LinkInfo";
+import type { PageMetaType } from "../lib/site/PageMeta";
+import PageWithHeaderLayout from "./PageWithHeaderLayout.astro";
+import "@shikijs/twoslash/style-rich.css";
+
+export interface Props {
+  entry: PageEntry;
+  headings: MarkdownHeading[];
+  meta: PageMetaType;
+  breadcrumbs?: LinkInfo[];
+  showReadingTime?: boolean;
+  showPublishEditDates?: boolean;
+  showTableOfContents?: boolean;
+  border?: boolean;
+}
+
+const {
+  entry,
+  headings,
+  meta,
+  breadcrumbs,
+  showReadingTime,
+  showPublishEditDates,
+  showTableOfContents,
+  border,
+} = Astro.props;
+const { data } = entry;
+
+const skipLinks: LinkInfo[] = [{ name: "Content", url: "#content" }];
+if (showTableOfContents) {
+  skipLinks.unshift({ name: "Table of Contents", url: "#table-of-contents" });
+}
+
+const angle = getPageColorAngle(data.notionId, data.themeColor);
+const footerShader = data.theme === "tunic" ? "tunic" : undefined;
+---
+
+<PageWithHeaderLayout
+  id={data.notionId}
+  meta={meta}
+  breadcrumbs={breadcrumbs}
+  footerShader={footerShader}
+  htmlStyle={{
+    "--color-dynamic-angle": `${angle}deg`,
+  }}
+>
+  <slot name="head" slot="head" />
+  <slot name="top" slot="top" />
+
+  <SkipLinks links={skipLinks} slot="skip-links" />
+
+  <PageHeader
+    slot="page-header"
+    title={data.title}
+    coverSource={data.coverSource}
+    published={showPublishEditDates ? data.published : undefined}
+    edited={showPublishEditDates ? data.edited : undefined}
+    readingMinutes={
+      showReadingTime
+        ? estimateReadingTime(entry.body ?? "").minutes
+        : undefined
+    }
+  />
+  <Backdrop
+    class="notion-page-backdrop"
+    id={data.notionId}
+    cover={data.cover}
+    slot="page-backdrop"
+    widths={[360]}
+    densities={[1]}
+    noIntrinsicWidth
+    sizes="100vw"
+    shader={{ shader: "backdrop", enabled: true }}
+    shouldBlur
+  />
+
+  <DevOnly>
+    <div id="DEV-notion-page-id" style={{ display: "none" }}>
+      {data.notionId}
+    </div>
+  </DevOnly>
+
+  {showTableOfContents && (
+    <aside
+      class:list={["flow sidebar-box", border && "big-box-border"]}
+      slot="site-sidebar"
+    >
+      <TableOfContents headings={headings} />
+    </aside>
+  )}
+
+  <article
+    class:list={["content flow mdx-content", border && "big-box-border"]}
+    id="content"
+  >
+    <slot />
+  </article>
+
+  <slot name="page-footer" slot="page-footer" />
+</PageWithHeaderLayout>
+
+<style>
+  .content {
+    padding: var(--big-box-spacing-small);
+    padding-inline: 0;
+  }
+
+  @media (min-width: 600px) {
+    .content {
+      padding: var(--big-box-spacing-small) var(--big-box-spacing);
+    }
+  }
+</style>

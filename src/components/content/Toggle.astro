@@ -1,0 +1,12 @@
+---
+export interface Props {
+  summary: string;
+}
+
+const { summary } = Astro.props;
+---
+
+<details class="small-box small-box-border flow">
+  <summary>{summary}</summary>
+  <slot />
+</details>

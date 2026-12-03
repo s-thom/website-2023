@@ -1,0 +1,1 @@
+export const DEFAULT_IMAGE_DENSITIES = [1, 1.5, 2, 2.5, 3];

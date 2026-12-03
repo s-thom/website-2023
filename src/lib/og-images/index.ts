@@ -1,53 +1,49 @@
 import { renderAsync } from "@resvg/resvg-js";
-import { readFile, writeFile } from "node:fs/promises";
-import { join, posix, sep } from "node:path";
-import pMemoize from "p-memoize";
-import PQueue from "p-queue";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import satori from "satori";
-import { DEV_IMAGE_DIR, IMAGE_DIR } from "../../components/Images/constants";
 import { buildOgImageJsx } from "./components.tsx";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "./constants";
 
-const getRobotoBuffer = pMemoize(() =>
-  readFile(
-    join(
-      process.cwd(),
-      "node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff",
-    ),
-  ),
-);
-
-const writeQueue = new PQueue({ concurrency: 3 });
+let robotoPromise: Promise<Buffer> | undefined;
 
 export interface GenerateOgImageOptions {
-  id: string;
   layout: "site" | "page" | "blog";
   title: string;
-  backgroundImage?: { filePath: string; mimeType: string };
+  backgroundImage?: string;
 }
 
-export interface GenerateOgImageResults {
-  /** Path for browser to request image from */
-  path: string;
-  /** Path of the image file during the build */
-  filePath: string;
+export interface OgImageInfo {
+  url: string;
   width: number;
   height: number;
   mimeType: string;
 }
 
+export function getOgImageInfo(id: string, site: URL | undefined): OgImageInfo {
+  return {
+    url: new URL(`/static/og/${id}.png`, site).toString(),
+    width: OG_IMAGE_WIDTH,
+    height: OG_IMAGE_HEIGHT,
+    mimeType: "image/png",
+  };
+}
+
 export async function generateOgImage(
   options: GenerateOgImageOptions,
-): Promise<GenerateOgImageResults> {
-  const { id } = options;
-
-  const roboto = await getRobotoBuffer();
+): Promise<Buffer> {
+  robotoPromise ??= readFile(
+    join(
+      process.cwd(),
+      "node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff",
+    ),
+  );
 
   const svg = await satori(await buildOgImageJsx(options), {
     fonts: [
       {
         name: "Roboto",
-        data: roboto,
+        data: await robotoPromise,
         weight: 400,
         style: "normal",
       },
@@ -65,22 +61,5 @@ export async function generateOgImage(
     imageRendering: 0,
     dpi: 192,
   });
-  const buffer = png.asPng();
-
-  const filename = `${id}.png`;
-  const filePath = join(DEV_IMAGE_DIR, filename);
-  const path = join(IMAGE_DIR, filename);
-  const pathForBrowser = `/${path.split(sep).join(posix.sep)}`;
-
-  await writeQueue.add(async () => {
-    await writeFile(filePath, buffer);
-  });
-
-  return {
-    path: pathForBrowser,
-    filePath,
-    width: OG_IMAGE_WIDTH,
-    height: OG_IMAGE_HEIGHT,
-    mimeType: "image/png",
-  };
+  return png.asPng();
 }

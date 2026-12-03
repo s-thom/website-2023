@@ -1,0 +1,41 @@
+---
+import { getProjects } from "../../../lib/content/collections";
+import ProjectsItem from "../../page/ProjectsItem.astro";
+
+export interface Props {
+  status: string;
+}
+
+const { status } = Astro.props;
+
+const projects = await getProjects(status);
+---
+
+<div class="projects-collection">
+  {projects.map((entry) => (
+    <ProjectsItem
+      entry={entry}
+      widths={[250, 360, 540]}
+      sizes="(min-width: 600px) 540px, 100vw"
+      showImage
+      showTitle
+      showGitHub
+      showChildren
+    />
+  ))}
+</div>
+
+<style>
+  .projects-collection {
+    display: grid;
+    gap: var(--spacing);
+    --num-tracks: 1;
+    grid-template-columns: repeat(var(--num-tracks), 1fr);
+  }
+
+  @media (min-width: 900px) {
+    .projects-collection {
+      --num-tracks: 2;
+    }
+  }
+</style>

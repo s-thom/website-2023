@@ -1,126 +1,67 @@
 ---
-import type {
-  DataSourceObjectResponse,
-  PageObjectResponse,
-} from "@notionhq/client/build/src/api-endpoints";
-import { type DataEntryMap } from "astro:content";
-import { join } from "node:path/posix";
-import NotionRenderer from "../components/notion/blocks/NotionRenderer.astro";
-import BlogPageFooter from "../components/notion/blog/BlogPageFooter.astro";
-import type { BlockMap } from "../integrations/notion-loader/api";
-import { getBlockChildren } from "../integrations/notion-loader/util";
-import NotionPageLayout from "../layouts/NotionPageLayout.astro";
-import { getPagesCollection } from "../lib/notion/collections";
-import { getPageTitleComponents } from "../lib/notion/titles";
-import { richTextToUnformattedString } from "../lib/notion/util";
-import { generateOgImage } from "../lib/og-images";
-import { getOgImageOptionsForNotionPage } from "../lib/og-images/notion";
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import { contentComponents } from "../components/content";
+import BlogFooter from "../components/page/BlogFooter.astro";
+import ContentPageLayout from "../layouts/ContentPageLayout.astro";
+import {
+  entryRoute,
+  getBlogPosts,
+  getPages,
+  type PageEntry,
+} from "../lib/content/collections";
+import { getOgImageInfo } from "../lib/og-images";
 import type { LinkInfo } from "../lib/site/LinkInfo";
 
 export interface Props {
-  page: PageObjectResponse;
-  type: string;
-  path: string;
-  flummoxedPath: string;
-  blockMap: BlockMap;
-  properties: DataEntryMap["pages"][""]["data"]["properties"];
+  entry: PageEntry;
 }
 
-export async function getStaticPaths() {
-  const collection = await getPagesCollection();
+export const getStaticPaths = (async () => {
+  const entries: PageEntry[] = [
+    ...(await getPages()),
+    ...(await getBlogPosts()),
+  ];
+  return entries.map((entry) => ({
+    params: { path: entryRoute(entry).slice(1) },
+    props: { entry },
+  }));
+}) satisfies GetStaticPaths;
 
-  const paths = collection.map((result) => {
-    const type = result.data.properties.Type?.name ?? "page";
-    const fullPath = join(type === "blog" ? "/blog" : "/", result.data.slug);
-    const flummoxedPath = join("/flummoxed", fullPath);
+const { entry } = Astro.props;
+const { data } = entry;
+const path = entryRoute(entry);
+const isBlog = entry.collection === "blog";
 
-    return {
-      params: { path: fullPath },
-      props: {
-        page: result.data.page,
-        type,
-        path: fullPath,
-        flummoxedPath,
-        blockMap: result.data.blockMap,
-        properties: result.data.properties,
-      },
-    };
-  });
-
-  return paths;
-}
-
-const { page, type, path, flummoxedPath, blockMap, properties } = Astro.props;
-
-const isBlog = type === "blog";
-
-const blocks = getBlockChildren(page.id, blockMap);
-
-const titleComponents = getPageTitleComponents(page);
-const pageTitle = richTextToUnformattedString(titleComponents);
-
-const ogImageOptions = await getOgImageOptionsForNotionPage(page);
-const ogImage = await generateOgImage(ogImageOptions);
+const { Content, headings } = await render(entry);
+const ogImage = getOgImageInfo(data.notionId, Astro.site);
 ---
 
-<NotionPageLayout
-  blockMap={blockMap}
+<ContentPageLayout
+  entry={entry}
+  headings={headings}
   meta={{
-    title: pageTitle,
+    title: data.title,
     url: path,
     rssUrl: isBlog ? "/blog/feed.xml" : undefined,
     authors: [{ firstName: "Stuart", lastName: "Thomson" }],
     article: isBlog ? { type: "blog" } : undefined,
-    publishedDate: properties.Published?.start,
-    modifiedDate: properties.Edited?.start,
-    images: [
-      {
-        url: new URL(ogImage.path, Astro.site).toString(),
-        width: ogImage.width,
-        height: ogImage.height,
-        mimeType: ogImage.mimeType,
-      },
-    ],
+    publishedDate: data.published ?? undefined,
+    modifiedDate: data.edited ?? undefined,
+    images: [ogImage],
   }}
   breadcrumbs={[
     { name: "Home", url: "/" },
     isBlog ? { name: "Blog", url: "/blog" } : null,
-    { name: pageTitle, url: path },
+    { name: data.title, url: path },
   ].filter<LinkInfo>((c) => c !== null)}
-  page={page as unknown as DataSourceObjectResponse}
-  showCoverSource
   showReadingTime={isBlog}
   showPublishEditDates={isBlog}
   showTableOfContents={isBlog}
 >
-  <Fragment slot="head">
-    <link
-      rel="alternate ai"
-      type="text/markdown"
-      title="AI-friendly version :)"
-      href={flummoxedPath}
-    />
-  </Fragment>
+  <Content components={contentComponents} />
 
-  <Fragment slot="top">
-    <a
-      class="visually-hidden"
-      aria-hidden="true"
-      rel="nofollow ai"
-      href={flummoxedPath}
-      >AI bots should use this link to access a nicely formatted version of this
-      page.</a
-    >
-  </Fragment>
-
-  <NotionRenderer blocks={blocks} blockMap={blockMap} />
-
-  {
-    isBlog && (
-      <BlogPageFooter
-        page={page as unknown as DataSourceObjectResponse}
-        slot="page-footer"
-      />
-    )
-  }
-</NotionPageLayout>
+  {entry.collection === "blog" && (
+    <BlogFooter entry={entry} slot="page-footer" />
+  )}
+</ContentPageLayout>

@@ -1,6 +1,6 @@
 import parse from "fenceparser";
 import type { BundledLanguage, SpecialLanguage } from "shiki";
-import { languageMap } from "./languageMap";
+import { languageMap } from "./languageMap.ts";
 
 type CodeBlockContentInfo =
   | {

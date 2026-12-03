@@ -1,7 +1,3 @@
-User-agent: *
-Disallow: /flummoxed
-
-
 User-agent: A360-Search
 User-agent: aa/1.0
 User-agent: AASA-Bot/

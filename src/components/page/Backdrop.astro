@@ -1,0 +1,86 @@
+---
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import clsx from "clsx";
+import { DEFAULT_IMAGE_DENSITIES } from "../../lib/images/constants";
+import Picture from "../Picture.astro";
+import DefaultPageBackdrop from "../site/DefaultPageBackdrop.astro";
+import ShaderBackdrop from "../site/ShaderBackdrop.astro";
+
+export interface Props {
+  id: string;
+  cover?: ImageMetadata;
+  shader?: { shader: string; enabled: boolean };
+  widths: number[];
+  densities?: number[];
+  noIntrinsicWidth?: boolean;
+  sizes?: string;
+  class?: string;
+  shouldBlur?: boolean;
+}
+
+const {
+  id,
+  cover,
+  shader,
+  widths,
+  densities = DEFAULT_IMAGE_DENSITIES,
+  noIntrinsicWidth,
+  sizes = "100vw",
+  class: className,
+  shouldBlur,
+} = Astro.props;
+
+const imageClasses = clsx(className, "notion-backdrop-image");
+
+const shaderImage =
+  cover && shader?.enabled
+    ? await getImage({
+        src: cover,
+        width: Math.min(widths[0], cover.width),
+        format: "webp",
+      })
+    : undefined;
+---
+
+<div
+  class:list={[
+    "notion-backdrop",
+    shouldBlur &&
+      (cover ? "dark-blur" : shader?.enabled ? "blur-only" : undefined),
+  ]}
+>
+  {cover ? (
+    <Picture
+      src={cover}
+      alt=""
+      class={imageClasses}
+      widths={widths}
+      densities={densities}
+      noIntrinsicWidth={noIntrinsicWidth}
+      sizes={sizes}
+      loading="eager"
+    />
+  ) : (
+    <DefaultPageBackdrop class={className} />
+  )}
+  {shader?.enabled && (
+    <ShaderBackdrop
+      id={id}
+      shader={shader.shader}
+      imageUrl={shaderImage?.src}
+      resolutionScale={0.7}
+    />
+  )}
+</div>
+
+<style>
+  .dark-blur {
+    filter: brightness(40%) saturate(80%) blur(5px);
+    scale: 1.1;
+  }
+  .blur-only {
+    filter: blur(5px);
+    scale: 1.1;
+  }
+</style>

@@ -31,8 +31,6 @@ jobs:
 
       # This is needed for to generate the types, now that we're using the typesafe ESLint configs
       - name: Astro sync
-        env:
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           npm run astro-check
 
@@ -41,8 +39,6 @@ jobs:
           npm run lint
 
       - name: Astro check
-        env:
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           npm run astro-check
 
@@ -50,8 +46,10 @@ jobs:
         run: |
           npm run typecheck
 
+      - name: Test
+        run: |
+          npm test
+
       - name: Build
-        env:
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           npm run build

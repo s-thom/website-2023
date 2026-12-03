@@ -1,0 +1,27 @@
+---
+import { getListedBlogPosts } from "../../../lib/content/collections";
+import BlogListItem from "../../page/BlogListItem.astro";
+
+const posts = await getListedBlogPosts();
+---
+
+<div class="blog-collection">
+  {posts.map((entry) => (
+    <BlogListItem entry={entry} showTitle />
+  ))}
+</div>
+
+<style>
+  .blog-collection {
+    display: grid;
+    gap: var(--spacing);
+    --num-tracks: 1;
+    grid-template-columns: repeat(var(--num-tracks), 1fr);
+  }
+
+  @media (min-width: 900px) {
+    .blog-collection {
+      --num-tracks: 2;
+    }
+  }
+</style>

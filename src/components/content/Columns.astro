@@ -1,0 +1,15 @@
+<div class="column-list">
+  <slot />
+</div>
+
+<style>
+  .column-list {
+    display: flex;
+    gap: var(--spacing);
+  }
+
+  .column-list > :global(*) {
+    flex: 1 1 0;
+    width: 0;
+  }
+</style>

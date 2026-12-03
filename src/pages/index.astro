@@ -1,37 +1,21 @@
 ---
-import LocalImage from "../components/Images/LocalImage.astro";
-import BlogListPageItem from "../components/notion/blog/BlogListPageItem.astro";
-import AboutLinks from "../components/notion/overrides/code-blocks/AboutLinks.astro";
-import ProjectsItem from "../components/notion/overrides/projects/ProjectsItem.astro";
+import Picture from "../components/Picture.astro";
+import AboutLinks from "../components/content/overrides/AboutLinks.astro";
+import BlogListItem from "../components/page/BlogListItem.astro";
+import ProjectsItem from "../components/page/ProjectsItem.astro";
 import ShaderBackdrop from "../components/site/ShaderBackdrop.astro";
 import StandalonePageLayout from "../layouts/StandalonePageLayout.astro";
-import {
-  getPagesCollection,
-  getProjectsCollection,
-} from "../lib/notion/collections";
-import { generateOgImage } from "../lib/og-images";
+import { getListedBlogPosts, getProjects } from "../lib/content/collections";
+import { getOgImageInfo } from "../lib/og-images";
+import profilePhoto from "../resources/profile-2023.jpg";
 
 const NUM_PROJECTS_TO_SHOW = 3;
 const NUM_BLOG_POSTS_TO_SHOW = 3;
 
-const ogImage = await generateOgImage({
-  id: "home_og",
-  layout: "site",
-  title: "Home",
-});
+const ogImage = getOgImageInfo("home", Astro.site);
 
-const projects = (
-  await getProjectsCollection(
-    (entry) => entry.data.properties.Status?.name === "Complete",
-  )
-).slice(0, NUM_PROJECTS_TO_SHOW);
-const blogPosts = (
-  await getPagesCollection(
-    (entry) =>
-      entry.data.properties.Type?.name === "blog" &&
-      entry.data.properties.Status?.name === "Listed",
-  )
-).slice(0, NUM_BLOG_POSTS_TO_SHOW);
+const projects = (await getProjects("Complete")).slice(0, NUM_PROJECTS_TO_SHOW);
+const blogPosts = (await getListedBlogPosts()).slice(0, NUM_BLOG_POSTS_TO_SHOW);
 ---
 
 <StandalonePageLayout
@@ -41,22 +25,14 @@ const blogPosts = (
     description: "The website of Stuart Thomson",
     authors: [{ firstName: "Stuart", lastName: "Thomson" }],
     url: "/",
-    images: [
-      {
-        url: new URL(ogImage.path, Astro.site).toString(),
-        width: ogImage.width,
-        height: ogImage.height,
-        mimeType: ogImage.mimeType,
-      },
-    ],
+    images: [ogImage],
   }}
 >
   <div class="header-container" slot="top">
     <ShaderBackdrop id="home" shader="rainbow-bg" slot="background" />
     <header class="big-box-margin big-box-padding header-content">
-      <LocalImage
-        id="profile2023"
-        resourcePath="profile-2023.jpg"
+      <Picture
+        src={profilePhoto}
         class="profile-photo"
         alt="Stuart Thomson"
         widths={[96]}
@@ -80,8 +56,12 @@ const blogPosts = (
       </p>
     </div>
 
+    <AboutLinks />
+
     <div class="flow">
-      <h3><a href="/projects">Recent projects</a></h3>
+      <h3>
+        <a href="/projects">Recent projects</a>
+      </h3>
       <p>
         Here's a selection of the projects I've done. Chances are you came to
         this website from one of these. Small projects like these are how I keep
@@ -90,19 +70,17 @@ const blogPosts = (
         that helps people out.
       </p>
       <div class="projects-list">
-        {
-          projects.map((entry) => (
-            <ProjectsItem
-              data={entry.data}
-              class="project-card"
-              widths={[240, 360]}
-              sizes="(min-width: 600px) 360px, 240px"
-              showImage
-              showTitle
-              showGitHub
-            />
-          ))
-        }
+        {projects.map((entry) => (
+          <ProjectsItem
+            entry={entry}
+            class="project-card"
+            widths={[240, 360]}
+            sizes="(min-width: 600px) 360px, 240px"
+            showImage
+            showTitle
+            showGitHub
+          />
+        ))}
         <div class="small-box big-box-border big-corners see-more">
           <a href="/projects">See more...</a>
         </div>
@@ -118,17 +96,19 @@ const blogPosts = (
         two reasons you'd want to read about me.
       </p>
       <p>
-        If you're here because you want know more about me as a human, then <a
-          href="/human-being">Human Being</a
-        > is probably where you want to go. If you're here because I applied for a
-        job or you want me to work for you, then you probably want to look at the
-        {" "}<a href="/software-developer">Software Developer</a> page (and then go
+        If you're here because you want know more about me as a human, then{" "}
+        <a href="/human-being">Human Being</a> is probably where you want to go.
+        If you're here because I applied for a job or you want me to work for
+        you, then you probably want to look at the{" "}
+        <a href="/software-developer">Software Developer</a> page (and then go
         look at the other one).
       </p>
     </div>
 
     <div class="flow">
-      <h3><a href="/blog">Blog</a></h3>
+      <h3>
+        <a href="/blog">Blog</a>
+      </h3>
       <p>
         I quite enjoy the act of writing. Writing is one of the ways I organise
         information in my head, while also providing a way for others to learn
@@ -137,22 +117,14 @@ const blogPosts = (
         writing too.)
       </p>
       <div class="projects-list">
-        {
-          blogPosts.map((entry) => (
-            <BlogListPageItem
-              page={entry.data.page}
-              slug={entry.data.slug}
-              showTitle
-            />
-          ))
-        }
+        {blogPosts.map((entry) => (
+          <BlogListItem entry={entry} showTitle />
+        ))}
         <div class="small-box big-box-border big-corners see-more">
           <a href="/blog">Read more...</a>
         </div>
       </div>
     </div>
-
-    <AboutLinks />
   </div>
 </StandalonePageLayout>
 

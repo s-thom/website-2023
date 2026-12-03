@@ -1,0 +1,46 @@
+.mdx-content {
+  :is(ul, ol, li, blockquote) > * + * {
+    margin-block-start: var(--flow-space, 1em);
+  }
+
+  li > * {
+    --flow-space: 0.5em;
+  }
+
+  ul {
+    list-style: disc;
+    margin-inline-start: 1.5rem;
+  }
+
+  ol {
+    list-style: decimal;
+    margin-inline-start: 1.5rem;
+  }
+
+  ul.contains-task-list {
+    list-style: none;
+  }
+
+  :not(pre) > code {
+    padding: 0.2em;
+    background-color: var(--color-background-secondary);
+    border-radius: var(--border-radius);
+    font-size: 0.9em;
+  }
+
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+    min-width: 100%;
+  }
+
+  th,
+  td {
+    border: 1.5px solid var(--color-border);
+    padding: var(--spacing-half);
+  }
+
+  th {
+    background-color: var(--color-background-secondary);
+  }
+}

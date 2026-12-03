@@ -1,66 +1,52 @@
+import { glob } from "astro/loaders";
 import { z } from "astro/zod";
-import { defineCollection } from "astro:content";
-import {
-  notionLoader,
-  notionLoaderSchema,
-  propertySchemas,
-} from "./integrations/notion-loader";
-import { PAGES_COLLECTION_ID, PROJECTS_COLLECTION_ID } from "./lib/constants";
+import { defineCollection, type SchemaContext } from "astro:content";
 
-const pagesLoader = notionLoader({
-  token: import.meta.env.NOTION_TOKEN,
-  databaseId: PAGES_COLLECTION_ID,
-  verboseLogs: true,
-  filter: {
-    and: [
-      { property: "Type", select: { is_not_empty: true } },
-      import.meta.env.DEV
-        ? { property: "Status", status: { is_not_empty: true } }
-        : {
-            or: [
-              { property: "Status", status: { equals: "Listed" } },
-              { property: "Status", status: { equals: "Unlisted" } },
-            ],
-          },
-    ],
-  },
-});
+function entries(collection: string) {
+  return glob({
+    base: "./src/content",
+    pattern: import.meta.env.DEV
+      ? [`${collection}/**/index.mdx`, `.drafts/${collection}/**/index.mdx`]
+      : `${collection}/**/index.mdx`,
+    generateId: ({ data }) => String(data.slug),
+  });
+}
 
-const projectsLoader = notionLoader({
-  token: import.meta.env.NOTION_TOKEN,
-  databaseId: PROJECTS_COLLECTION_ID,
-  verboseLogs: true,
-  filter: {
-    and: [{ property: "Visibility", checkbox: { equals: true } }],
-  },
-});
+const pageSchema = ({ image }: SchemaContext) =>
+  z.object({
+    title: z.string(),
+    slug: z.string(),
+    status: z.enum(["listed", "unlisted", "draft"]),
+    published: z.string().nullable(),
+    edited: z.string().nullable(),
+    created: z.string(),
+    tags: z.array(z.string()),
+    theme: z.string().nullable(),
+    themeColor: z.string().nullable(),
+    cover: image().optional(),
+    coverSource: z.string().nullable(),
+    stickers: z.string().nullable(),
+    notionId: z.string(),
+    notionLastEdited: z.string(),
+  });
 
 export const collections = {
-  pages: defineCollection({
-    loader: pagesLoader,
-    schema: notionLoaderSchema.extend({
-      properties: z.object({
-        Slug: propertySchemas.rich_text(),
-        Published: propertySchemas.date(),
-        Edited: propertySchemas.date(),
-        "Cover Source": propertySchemas.rich_text(),
-        Tags: propertySchemas.multi_select(),
-        "Page View Stickers": propertySchemas.select(),
-        Type: propertySchemas.select(),
-        Theme: propertySchemas.select(),
-        "Theme Color": propertySchemas.rich_text(),
-        Status: propertySchemas.status(),
-      }),
-    }),
-  }),
+  blog: defineCollection({ loader: entries("blog"), schema: pageSchema }),
+  pages: defineCollection({ loader: entries("pages"), schema: pageSchema }),
   projects: defineCollection({
-    loader: projectsLoader,
-    schema: notionLoaderSchema.extend({
-      properties: z.object({
-        Status: propertySchemas.status(),
-        GitHub: propertySchemas.rich_text(),
-        URL: propertySchemas.url(),
+    loader: entries("projects"),
+    schema: ({ image }) =>
+      z.object({
+        title: z.string(),
+        slug: z.string(),
+        status: z.string().nullable(),
+        sorting: z.number().nullable(),
+        github: z.string().nullable(),
+        url: z.string().nullable(),
+        cover: image().optional(),
+        created: z.string(),
+        notionId: z.string(),
+        notionLastEdited: z.string(),
       }),
-    }),
   }),
 };

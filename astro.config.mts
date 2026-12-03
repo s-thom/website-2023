@@ -1,13 +1,19 @@
+import { satteri } from "@astrojs/markdown-satteri";
+import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig, fontProviders } from "astro/config";
 import glsl from "vite-plugin-glsl";
+import unlistedPaths from "./src/content/unlisted-paths.json";
 import sthomFavicon from "./src/integrations/favicon/integration";
-import sthomImagesOld from "./src/integrations/images-old/integration";
-import sthomNotionLoader from "./src/integrations/notion-loader/integration";
-import sthomRelatedPosts from "./src/integrations/related-posts/integration";
+import sthomNotionSyncDevTools from "./src/integrations/notion-sync-dev-tools/integration";
 import sthomSliders from "./src/integrations/sliders-dev-tools/integration";
-import { IMAGE_OPTIMISATION_ALLOWED_DOMAINS } from "./src/lib/constants";
+import { headingIdsPlugin } from "./src/lib/markdown/headingIds";
+import {
+  codeBlockTransformer,
+  codeTransformers,
+  syntaxTheme,
+} from "./src/lib/shiki/config";
 
 function getSiteUrl() {
   if (process.env.SITE_URL) {
@@ -26,20 +32,25 @@ function getSiteUrl() {
 export default defineConfig({
   site: getSiteUrl(),
   integrations: [
-    sthomImagesOld(),
     sthomFavicon({ src: "./src/resources/profile-2023.jpg" }),
-    sthomNotionLoader(),
+    sthomNotionSyncDevTools(),
     sthomSliders(),
-    sthomRelatedPosts({
-      collection: "pages",
-      label: "blog-posts",
-      filter: (pageInfo) =>
-        pageInfo.properties.Type?.name === "blog" &&
-        pageInfo.properties.Status?.name === "Listed",
-    }),
     react(),
-    sitemap({ filter: (page) => !page.includes("/flummoxed/") }),
+    mdx(),
+    sitemap({
+      filter: (page) => !unlistedPaths.includes(new URL(page).pathname),
+    }),
   ],
+  markdown: {
+    processor: satteri({
+      hastPlugins: [headingIdsPlugin],
+      features: { smartPunctuation: false },
+    }),
+    shikiConfig: {
+      theme: syntaxTheme,
+      transformers: [...codeTransformers, codeBlockTransformer],
+    },
+  },
   security: { csp: false },
   scopedStyleStrategy: "class",
   build: {
@@ -48,7 +59,7 @@ export default defineConfig({
   },
   trailingSlash: "never",
   image: {
-    domains: IMAGE_OPTIMISATION_ALLOWED_DOMAINS,
+    service: { entrypoint: "./src/lib/images/service.ts" },
   },
   vite: {
     ssr: {

@@ -1,0 +1,150 @@
+---
+import { getEntry, type CollectionEntry } from "astro:content";
+import relatedPosts from "../../content/related-posts.json";
+import { getListedBlogPosts } from "../../lib/content/collections";
+import BlogListItem from "./BlogListItem.astro";
+
+export interface Props {
+  entry: CollectionEntry<"blog">;
+}
+
+const { entry } = Astro.props;
+
+const blogIndex = await getEntry("pages", "blog");
+const posts = await getListedBlogPosts();
+
+const index = posts.findIndex((post) => post.id === entry.id);
+const next = index > 0 ? posts[index - 1] : undefined;
+const prev =
+  index !== -1 && index < posts.length - 1 ? posts[index + 1] : undefined;
+
+const related = (
+  (relatedPosts as Record<string, { id: string; similarity: number }[]>)[
+    entry.data.notionId
+  ] ?? []
+)
+  .map((rel) => ({
+    similarity: rel.similarity,
+    entry: posts.find((post) => post.data.notionId === rel.id),
+  }))
+  .filter(
+    (rel): rel is { similarity: number; entry: CollectionEntry<"blog"> } =>
+      rel.entry !== undefined,
+  );
+---
+
+<div class="blog-footer big-box-margin flow">
+  {related.length > 0 && (
+    <div class="links">
+      {related.map((rel) => (
+        <div class="links-box">
+          <BlogListItem entry={rel.entry} showTitle>
+            <Fragment slot="info-top">
+              <span
+                class="pre-title"
+                data-similarity={Math.floor(rel.similarity * 100)}
+              >
+                Related
+              </span>
+            </Fragment>
+          </BlogListItem>
+        </div>
+      ))}
+    </div>
+  )}
+  <div class="links static-links">
+    <div
+      class:list={["links-box next", !next && "big-corners big-box-border "]}
+    >
+      {next ? (
+        <BlogListItem entry={next} showTitle>
+          <Fragment slot="info-top">
+            <span class="pre-title">Next post</span>
+          </Fragment>
+        </BlogListItem>
+      ) : (
+        <p>You've reached the end of this blog!</p>
+      )}
+    </div>
+    <div
+      class:list={["links-box prev", !prev && "big-corners big-box-border "]}
+    >
+      {prev ? (
+        <BlogListItem entry={prev} showTitle>
+          <Fragment slot="info-top">
+            <span class="pre-title">Previous post</span>
+          </Fragment>
+        </BlogListItem>
+      ) : (
+        <p>You've reached the end of this blog!</p>
+      )}
+    </div>
+    <div class="links-box up">
+      {blogIndex && (
+        <BlogListItem entry={blogIndex} showTitle>
+          <Fragment slot="info-top">
+            <span class="pre-title">More posts</span>
+          </Fragment>
+        </BlogListItem>
+      )}
+    </div>
+  </div>
+</div>
+
+<style>
+  .links {
+    display: grid;
+    gap: var(--spacing);
+    grid-template-columns: repeat(1, 1fr);
+  }
+
+  .static-links {
+    grid-template-areas:
+      "next"
+      "prev"
+      "up";
+  }
+
+  .links-box {
+    position: relative;
+  }
+
+  .next,
+  .prev {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .next {
+    grid-area: next;
+  }
+  .prev {
+    grid-area: prev;
+  }
+  .up {
+    grid-area: up;
+  }
+
+  @media (min-width: 900px) {
+    .links {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-areas:
+        "prev next"
+        "up up";
+    }
+
+    .static-links {
+      grid-template-areas:
+        "prev next"
+        "up up";
+    }
+  }
+
+  .pre-title {
+    align-self: flex-start;
+    font-size: var(--size-step-min1);
+    font-style: italic;
+    color: var(--color-text-header);
+  }
+</style>
